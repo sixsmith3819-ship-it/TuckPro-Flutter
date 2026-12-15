@@ -284,6 +284,22 @@ class DatabaseService {
         )
       ''');
 
+      // Sale Reversals table
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS ${DatabaseConstants.tableSaleReversals} (
+          ${DatabaseConstants.columnId} TEXT PRIMARY KEY,
+          ${DatabaseConstants.columnSaleReversalsSaleId} TEXT NOT NULL UNIQUE,
+          ${DatabaseConstants.columnSaleReversalsReversedBy} TEXT NOT NULL,
+          ${DatabaseConstants.columnSaleReversalsReason} TEXT,
+          ${DatabaseConstants.columnSaleReversalsNotes} TEXT,
+          ${DatabaseConstants.columnCreatedAt} TEXT NOT NULL,
+          FOREIGN KEY (${DatabaseConstants.columnSaleReversalsSaleId}) 
+            REFERENCES ${DatabaseConstants.tableSales}(${DatabaseConstants.columnId}),
+          FOREIGN KEY (${DatabaseConstants.columnSaleReversalsReversedBy}) 
+            REFERENCES ${DatabaseConstants.tableUsers}(${DatabaseConstants.columnId})
+        )
+      ''');
+
       // Create indexes
       await _createIndexes(db);
 
@@ -345,6 +361,12 @@ class DatabaseService {
       await db.execute('''
         CREATE INDEX IF NOT EXISTS idx_purchases_user 
         ON ${DatabaseConstants.tablePurchases}(${DatabaseConstants.columnPurchasesUserId})
+      ''');
+
+      // Sale Reversals indexes
+      await db.execute('''
+        CREATE INDEX IF NOT EXISTS idx_sale_reversals_sale 
+        ON ${DatabaseConstants.tableSaleReversals}(${DatabaseConstants.columnSaleReversalsSaleId})
       ''');
 
       AppLogger.database('Database indexes created successfully');

@@ -1,10 +1,10 @@
-import 'package:sqflite/sqflite.dart' hide DatabaseException;
 import 'package:uuid/uuid.dart';
 import '../../../core/constants/database_constants.dart';
 import '../../../core/database/database_service.dart';
 import '../../../core/exceptions/app_exceptions.dart' as app_ex;
 import '../../../core/utils/logger.dart';
 import '../models/sale_model.dart';
+import '../models/sale_reversal_model.dart';
 
 /// Repository for POS sales: creation with atomic stock deduction,
 /// history queries and revenue statistics.
@@ -193,17 +193,6 @@ class SaleRepository {
     return rows.map((m) => Sale.fromMap(m)).toList();
   }
 
-  /// Sales created between two dates (inclusive)
-  Future<List<Sale>> getSalesByDateRange(DateTime start, DateTime end) async {
-    final rows = await _service.query(
-      DatabaseConstants.tableSales,
-      where: 'created_at >= ? AND created_at <= ?',
-      whereArgs: [start.toIso8601String(), end.toIso8601String()],
-      orderBy: 'created_at DESC',
-    );
-    return rows.map((m) => Sale.fromMap(m)).toList();
-  }
-
   /// Total number of sales
   Future<int> getSalesCount() async {
     final rows = await _service.rawQuery(
@@ -246,5 +235,256 @@ class SaleRepository {
       'count': (count.first['c'] as int?) ?? 0,
       'revenue': (revenue.first['total'] as num?)?.toDouble() ?? 0.0,
     };
+  }
+
+  // ==============================================================================
+  // FILTERING & SORTING
+  // ==============================================================================
+
+  /// Get sales filtered by date range
+  Future<List<Sale>> getSalesByDateRange(
+    DateTime start,
+    DateTime end, {
+    int limit = 100,
+  }) async {
+    final rows = await _service.query(
+      DatabaseConstants.tableSales,
+      where: 'created_at >= ? AND created_at <= ?',
+      whereArgs: [start.toIso8601String(), end.toIso8601String()],
+      orderBy: 'created_at DESC',
+      limit: limit,
+    );
+    return rows.map((m) => Sale.fromMap(m)).toList();
+  }
+
+  /// Get sales by payment method
+  Future<List<Sale>> getSalesByPaymentMethod(
+    String paymentMethod, {
+    int limit = 100,
+  }) async {
+    final rows = await _service.query(
+      DatabaseConstants.tableSales,
+      where: 'payment_method = ?',
+      whereArgs: [paymentMethod],
+      orderBy: 'created_at DESC',
+      limit: limit,
+    );
+    return rows.map((m) => Sale.fromMap(m)).toList();
+  }
+
+  /// Get sales within a value range
+  Future<List<Sale>> getSalesByValueRange(
+    double minAmount,
+    double maxAmount, {
+    int limit = 100,
+  }) async {
+    final rows = await _service.query(
+      DatabaseConstants.tableSales,
+      where: 'total_amount >= ? AND total_amount <= ?',
+      whereArgs: [minAmount, maxAmount],
+      orderBy: 'created_at DESC',
+      limit: limit,
+    );
+    return rows.map((m) => Sale.fromMap(m)).toList();
+  }
+
+  /// Get all non-reversed sales
+  Future<List<Sale>> getAllActiveSales({int limit = 100}) async {
+    final rows = await _service.rawQuery(
+      'SELECT s.* FROM ${DatabaseConstants.tableSales} s '
+      'WHERE NOT EXISTS ('
+      'SELECT 1 FROM ${DatabaseConstants.tableSaleReversals} sr WHERE sr.sale_id = s.id'
+      ') '
+      'ORDER BY s.created_at DESC '
+      'LIMIT ?',
+      [limit],
+    );
+    return rows.map((m) => Sale.fromMap(m)).toList();
+  }
+
+  /// Get all reversed sales (audit trail)
+  Future<List<Sale>> getAllReversedSales({int limit = 100}) async {
+    final rows = await _service.rawQuery(
+      'SELECT s.* FROM ${DatabaseConstants.tableSales} s '
+      'WHERE EXISTS ('
+      'SELECT 1 FROM ${DatabaseConstants.tableSaleReversals} sr WHERE sr.sale_id = s.id'
+      ') '
+      'ORDER BY s.created_at DESC '
+      'LIMIT ?',
+      [limit],
+    );
+    return rows.map((m) => Sale.fromMap(m)).toList();
+  }
+
+  /// Check if a sale has been reversed
+  Future<bool> isSaleReversed(String saleId) async {
+    final rows = await _service.query(
+      DatabaseConstants.tableSaleReversals,
+      where: 'sale_id = ?',
+      whereArgs: [saleId],
+    );
+    return rows.isNotEmpty;
+  }
+
+  /// Get the reversal record for a sale (if exists)
+  Future<SaleReversal?> getReversalBySaleId(String saleId) async {
+    final rows = await _service.query(
+      DatabaseConstants.tableSaleReversals,
+      where: 'sale_id = ?',
+      whereArgs: [saleId],
+    );
+    if (rows.isEmpty) return null;
+    return SaleReversal.fromMap(rows.first);
+  }
+
+  // ==============================================================================
+  // TRANSACTION REVERSAL
+  // ==============================================================================
+
+  /// Reverse (void/cancel) a sale with full refund and stock restoration
+  /// All operations happen within a single transaction for atomicity.
+  /// 
+  /// [saleId] - The sale to reverse
+  /// [reversedBy] - User ID of the person performing the reversal
+  /// [reason] - Optional reason for reversal
+  /// [notes] - Optional additional notes
+  /// 
+  /// Throws: [SaleNotFoundException] if sale not found
+  /// Throws: [AppException] if sale already reversed
+  Future<String> reverseSale({
+    required String saleId,
+    required String reversedBy,
+    String? reason,
+    String? notes,
+  }) async {
+    try {
+      final reversal = SaleReversal.create(
+        saleId: saleId,
+        reversedBy: reversedBy,
+        reason: reason,
+        notes: notes,
+      );
+
+      await _service.transaction<void>((txn) async {
+        // Verify sale exists
+        final saleRows = await txn.query(
+          DatabaseConstants.tableSales,
+          where: '${DatabaseConstants.columnId} = ?',
+          whereArgs: [saleId],
+        );
+        if (saleRows.isEmpty) {
+          throw app_ex.SaleNotFoundException('Sale not found: $saleId');
+        }
+
+        // Check if already reversed
+        final reversalRows = await txn.query(
+          DatabaseConstants.tableSaleReversals,
+          where: 'sale_id = ?',
+          whereArgs: [saleId],
+        );
+        if (reversalRows.isNotEmpty) {
+          throw app_ex.ValidationException('Sale $saleId is already reversed');
+        }
+
+        // Get all sale items
+        final itemRows = await txn.query(
+          DatabaseConstants.tableSaleItems,
+          where: 'sale_id = ?',
+          whereArgs: [saleId],
+        );
+
+        // Restore stock for each item
+        for (final row in itemRows) {
+          final productId = row['product_id'] as String;
+          final quantity = (row['quantity'] as num).toDouble();
+
+          // Get current stock
+          final productRows = await txn.query(
+            DatabaseConstants.tableProducts,
+            columns: [DatabaseConstants.columnProductsQuantity],
+            where: '${DatabaseConstants.columnId} = ?',
+            whereArgs: [productId],
+          );
+          if (productRows.isNotEmpty) {
+            final currentQty =
+                (productRows.first[DatabaseConstants.columnProductsQuantity]
+                        as num)
+                    .toDouble();
+            final newQty = currentQty + quantity;
+
+            // Update stock
+            await txn.update(
+              DatabaseConstants.tableProducts,
+              {
+                DatabaseConstants.columnProductsQuantity: newQty,
+                DatabaseConstants.columnUpdatedAt:
+                    DateTime.now().toIso8601String(),
+              },
+              where: '${DatabaseConstants.columnId} = ?',
+              whereArgs: [productId],
+            );
+
+            // Record stock movement (reversal)
+            await txn.insert(
+              DatabaseConstants.tableStockMovements,
+              {
+                'id': const Uuid().v4(),
+                'product_id': productId,
+                'previous_quantity': currentQty,
+                'new_quantity': newQty,
+                'reason': 'reversal',
+                'user_id': reversedBy,
+                'created_at': DateTime.now().toIso8601String(),
+              },
+            );
+          }
+        }
+
+        // Create reversal record
+        await txn.insert(
+          DatabaseConstants.tableSaleReversals,
+          reversal.toMap(),
+        );
+
+        AppLogger.info('Sale reversed: $saleId by $reversedBy (${reversal.id})');
+      });
+
+      return reversal.id;
+    } catch (e, stackTrace) {
+      AppLogger.error('Failed to reverse sale', e, stackTrace);
+      rethrow;
+    }
+  }
+
+  /// Get all reversals (paginated)
+  Future<List<SaleReversal>> getAllReversals({int limit = 100}) async {
+    final rows = await _service.query(
+      DatabaseConstants.tableSaleReversals,
+      orderBy: 'created_at DESC',
+      limit: limit,
+    );
+    return rows.map(SaleReversal.fromMap).toList();
+  }
+
+  /// Get reversals within a date range
+  Future<List<SaleReversal>> getReversalsByDateRange(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final rows = await _service.query(
+      DatabaseConstants.tableSaleReversals,
+      where: 'created_at >= ? AND created_at <= ?',
+      whereArgs: [start.toIso8601String(), end.toIso8601String()],
+      orderBy: 'created_at DESC',
+    );
+    return rows.map(SaleReversal.fromMap).toList();
+  }
+
+  /// Count total reversals
+  Future<int> getReversalCount() async {
+    final rows = await _service.rawQuery(
+      'SELECT COUNT(*) as c FROM ${DatabaseConstants.tableSaleReversals}',
+    );
+    return (rows.first['c'] as int?) ?? 0;
   }
 }

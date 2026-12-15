@@ -80,6 +80,12 @@ class InvalidSaleDataException extends SalesException {
       : super(message);
 }
 
+/// Sale not found exception
+class SaleNotFoundException extends SalesException {
+  SaleNotFoundException([String message = 'Sale not found'])
+      : super(message);
+}
+
 /// Permission-related exceptions
 class PermissionException extends AppException {
   PermissionException(String message) : super(message);

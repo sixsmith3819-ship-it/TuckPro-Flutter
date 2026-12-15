@@ -15,6 +15,7 @@ class DatabaseConstants {
   static const String tableShifts = 'shifts';
   static const String tableAuditLogs = 'audit_logs';
   static const String tableLowStockAlerts = 'low_stock_alerts';
+  static const String tableSaleReversals = 'sale_reversals';
 
   // Common Column Names
   static const String columnId = 'id';
@@ -99,4 +100,10 @@ class DatabaseConstants {
   static const String columnAuditLogsRecordId = 'record_id';
   static const String columnAuditLogsOldValue = 'old_value';
   static const String columnAuditLogsNewValue = 'new_value';
+
+  // Sale Reversals Table Columns
+  static const String columnSaleReversalsSaleId = 'sale_id';
+  static const String columnSaleReversalsReversedBy = 'reversed_by';
+  static const String columnSaleReversalsReason = 'reason';
+  static const String columnSaleReversalsNotes = 'notes';
 }
