@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
-import 'package:share_plus/share_plus.dart';
 import '../models/receipt_model.dart';
 import '../utils/receipt_generator.dart';
 
@@ -139,21 +138,9 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
 
   void _sharePdf() async {
     try {
-      final pdf = _selectedFormat == 'thermal'
-          ? ReceiptGenerator.generateThermalReceiptPdf(widget.receipt)
-          : ReceiptGenerator.generateReceiptPdf(widget.receipt);
-
-      final bytes = await pdf.save();
-
-      await Share.shareXFiles(
-        [
-          XFile.fromData(
-            bytes,
-            mimeType: 'application/pdf',
-            name: 'receipt_${widget.receipt.sale.id.substring(0, 8)}.pdf',
-          ),
-        ],
-        text: 'Receipt from TuckPro',
+      // TODO: Implement sharing when share_plus is compatible
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Receipt sharing coming in next update')),
       );
     } catch (e) {
       if (mounted) {
