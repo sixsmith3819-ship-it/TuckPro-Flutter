@@ -11,6 +11,7 @@ class Product {
   final double quantity;
   final double minStockLevel;
   final bool isActive;
+  final String? imagePath; // Local file path to product image
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -23,6 +24,7 @@ class Product {
     required this.quantity,
     required this.minStockLevel,
     required this.isActive,
+    this.imagePath,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -38,6 +40,7 @@ class Product {
       quantity: (map['quantity'] as num?)?.toDouble() ?? 0,
       minStockLevel: (map['min_stock_level'] as num?)?.toDouble() ?? 0,
       isActive: (map['is_active'] as int?) == 1,
+      imagePath: map['image_path'] as String?,
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),
     );
@@ -54,6 +57,7 @@ class Product {
       'quantity': quantity,
       'min_stock_level': minStockLevel,
       'is_active': isActive ? 1 : 0,
+      'image_path': imagePath,
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
     };
@@ -69,6 +73,7 @@ class Product {
     double? quantity,
     double? minStockLevel,
     bool? isActive,
+    String? imagePath,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -81,6 +86,7 @@ class Product {
       quantity: quantity ?? this.quantity,
       minStockLevel: minStockLevel ?? this.minStockLevel,
       isActive: isActive ?? this.isActive,
+      imagePath: imagePath ?? this.imagePath,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -94,6 +100,7 @@ class Product {
     required double costPrice,
     required double minStockLevel,
     required double quantity,
+    String? imagePath,
   }) {
     final now = DateTime.now();
     return Product(
@@ -104,6 +111,7 @@ class Product {
       costPrice: costPrice,
       quantity: quantity,
       minStockLevel: minStockLevel,
+      imagePath: imagePath,
       isActive: true,
       createdAt: now,
       updatedAt: now,
