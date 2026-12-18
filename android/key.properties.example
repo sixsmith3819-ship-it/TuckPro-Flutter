@@ -1,0 +1,9 @@
+# This is an EXAMPLE file showing the format for key.properties
+# DO NOT COMMIT this file to version control
+# Create your own key.properties with your actual credentials
+
+# Replace these values with your actual keystore information
+storePassword=YOUR_KEYSTORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=tuckpro-key
+storeFile=C:/Users/terre/tuckpro-release-key.jks

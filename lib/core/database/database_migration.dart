@@ -1,0 +1,182 @@
+import 'dart:io';
+
+import 'package:sqflite/sqflite.dart';
+import '../utils/logger.dart';
+
+/// Database migration version
+class MigrationVersion {
+  final int version;
+  final String description;
+  final Future<void> Function(Database db) migration;
+
+  MigrationVersion({
+    required this.version,
+    required this.description,
+    required this.migration,
+  });
+}
+
+/// Database migration manager
+/// Handles versioning and schema evolution
+class DatabaseMigrationManager {
+  static const int currentVersion = 1;
+
+  /// All available migrations
+  static final List<MigrationVersion> migrations = [
+    MigrationVersion(
+      version: 1,
+      description: 'Initial schema',
+      migration: _migrationV1,
+    ),
+    // Add future migrations here
+    // MigrationVersion(
+    //   version: 2,
+    //   description: 'Add new column to products',
+    //   migration: _migrationV2,
+    // ),
+  ];
+
+  /// Execute migrations up to target version
+  static Future<void> executeMigrations(
+    Database db,
+    int fromVersion,
+    int toVersion,
+  ) async {
+    try {
+      AppLogger.database(
+        'Starting database migrations from v$fromVersion to v$toVersion',
+      );
+
+      for (final migration in migrations) {
+        if (migration.version > fromVersion && migration.version <= toVersion) {
+          AppLogger.database(
+            'Executing migration v${migration.version}: ${migration.description}',
+          );
+          await migration.migration(db);
+          AppLogger.database('Migration v${migration.version} completed');
+        }
+      }
+
+      AppLogger.database('All migrations completed successfully');
+    } catch (e, stackTrace) {
+      AppLogger.error('Migration failed', e, stackTrace);
+      rethrow;
+    }
+  }
+
+  /// V1: Initial schema creation
+  static Future<void> _migrationV1(Database db) async {
+    // This is called by onCreate, so tables already exist
+    AppLogger.database('V1 Migration: Initial schema');
+  }
+
+  // Add future migration implementations here
+  // static Future<void> _migrationV2(Database db) async {
+  //   await db.execute(
+  //     'ALTER TABLE products ADD COLUMN sku TEXT UNIQUE',
+  //   );
+  // }
+}
+
+/// Database backup and restore utilities
+class DatabaseBackupManager {
+  /// Create a backup of the database
+  /// Returns backup file path
+  static Future<String> createBackup(
+    String databasePath,
+    String backupDirectory,
+  ) async {
+    try {
+      AppLogger.database('Creating database backup');
+
+      final sourceFile = File(databasePath);
+      if (!await sourceFile.exists()) {
+        throw Exception('Database file not found');
+      }
+
+      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      final backupFile = File('$backupDirectory/tuckpro_backup_$timestamp.db');
+
+      await sourceFile.copy(backupFile.path);
+      AppLogger.database('Backup created: ${backupFile.path}');
+
+      return backupFile.path;
+    } catch (e, stackTrace) {
+      AppLogger.error('Failed to create backup', e, stackTrace);
+      rethrow;
+    }
+  }
+
+  /// Restore database from backup
+  static Future<void> restoreFromBackup(
+    String backupPath,
+    String databasePath,
+  ) async {
+    try {
+      AppLogger.database('Restoring database from backup: $backupPath');
+
+      final backupFile = File(backupPath);
+      if (!await backupFile.exists()) {
+        throw Exception('Backup file not found');
+      }
+
+      // Close current database connection
+      final db = await getDatabasesPath();
+      final dbFile = File(databasePath);
+
+      // Replace database file
+      if (await dbFile.exists()) {
+        await dbFile.delete();
+      }
+
+      await backupFile.copy(databasePath);
+      AppLogger.database('Database restored successfully');
+    } catch (e, stackTrace) {
+      AppLogger.error('Failed to restore backup', e, stackTrace);
+      rethrow;
+    }
+  }
+
+  /// List all backups
+  static Future<List<String>> listBackups(String backupDirectory) async {
+    try {
+      final dir = Directory(backupDirectory);
+      if (!await dir.exists()) {
+        return [];
+      }
+
+      final files = dir.listSync();
+      final backups = files
+          .where((file) => file.path.endsWith('.db') && file.path.contains('backup'))
+          .map((file) => file.path)
+          .toList();
+
+      return backups;
+    } catch (e) {
+      AppLogger.error('Failed to list backups', e);
+      return [];
+    }
+  }
+
+  /// Delete old backups (keep last N)
+  static Future<void> cleanupOldBackups(
+    String backupDirectory,
+    int keepCount,
+  ) async {
+    try {
+      final backups = await listBackups(backupDirectory);
+      if (backups.length <= keepCount) return;
+
+      // Sort by date (newest first)
+      backups.sort((a, b) => b.compareTo(a));
+
+      // Delete old backups
+      for (int i = keepCount; i < backups.length; i++) {
+        await File(backups[i]).delete();
+        AppLogger.database('Deleted old backup: ${backups[i]}');
+      }
+    } catch (e, stackTrace) {
+      AppLogger.error('Failed to cleanup old backups', e, stackTrace);
+    }
+  }
+}

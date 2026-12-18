@@ -1,0 +1,661 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../app/theme/colors.dart';
+import '../../../features/authentication/providers/auth_provider.dart';
+import '../../../features/authentication/models/user_model.dart';
+import '../../products/screens/products_list_screen.dart';
+import '../../products/screens/categories_list_screen.dart';
+import '../../inventory/screens/inventory_screen.dart';
+import '../../purchases/screens/purchases_list_screen.dart';
+import '../../low_stock_monitoring/screens/low_stock_screen.dart';
+import '../../sales/screens/pos_screen.dart';
+import '../../sales/screens/sales_history_screen.dart';
+import '../../reports/screens/reports_screen.dart';
+
+/// App shell with modern navigation drawer and bottom nav
+class AppShell extends ConsumerStatefulWidget {
+  final Widget child;
+  final int selectedIndex;
+
+  const AppShell({
+    Key? key,
+    required this.child,
+    this.selectedIndex = 0,
+  }) : super(key: key);
+
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  late int _selectedIndex;
+  bool _isDrawerOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.selectedIndex;
+  }
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+    _navigateToTab(index);
+  }
+
+  void _navigateToTab(int index) {
+    final currentUser = ref.watch(currentUserProvider);
+    final isOwner = currentUser?.isOwner ?? false;
+
+    if (isOwner) {
+      // Owner navigation
+      switch (index) {
+        case 0:
+          Navigator.of(context).popUntil((route) => route.isFirst);
+          break;
+        case 1:
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => const ProductsListScreen(),
+            ),
+          );
+          break;
+        case 2:
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => const InventoryScreen(),
+            ),
+          );
+          break;
+        case 3:
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => const PurchasesListScreen(),
+            ),
+          );
+          break;
+        case 4:
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => const CategoriesListScreen(),
+            ),
+          );
+          break;
+        case 5:
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => const LowStockScreen(),
+            ),
+          );
+          break;
+        case 6:
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => const ReportsScreen(),
+            ),
+          );
+          break;
+      }
+    } else {
+      // Employee navigation
+      switch (index) {
+        case 0:
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => const POSScreen(),
+            ),
+          );
+          break;
+        case 1:
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => const SalesHistoryScreen(),
+            ),
+          );
+          break;
+        case 2:
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => const InventoryScreen(),
+            ),
+          );
+          break;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentUser = ref.watch(currentUserProvider);
+    final isOwner = currentUser?.isOwner ?? false;
+
+    return Scaffold(
+      appBar: _buildModernAppBar(context, currentUser, isOwner),
+      drawer: _buildModernDrawer(context, isOwner, currentUser),
+      body: widget.child,
+      bottomNavigationBar: _buildModernBottomNavBar(isOwner),
+    );
+  }
+
+  /// Build modern app bar
+  PreferredSizeWidget _buildModernAppBar(
+    BuildContext context,
+    User? currentUser,
+    bool isOwner,
+  ) {
+    return AppBar(
+      title: Text(
+        isOwner ? 'TuckPro Owner' : 'TuckPro POS',
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w900,
+              color: AppColors.white,
+              letterSpacing: -0.3,
+            ),
+      ),
+      backgroundColor: AppColors.primary,
+      elevation: 0,
+      leading: Builder(
+        builder: (context) => Container(
+          margin: const EdgeInsets.all(8),
+          child: Material(
+            color: AppColors.white.withValues(alpha: 0.2),
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              onTap: () => Scaffold.of(context).openDrawer(),
+              borderRadius: BorderRadius.circular(10),
+              child: const Icon(
+                Icons.menu_rounded,
+                color: AppColors.white,
+                size: 24,
+              ),
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        Container(
+          margin: const EdgeInsets.all(8),
+          child: PopupMenuButton(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            icon: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.white.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                currentUser?.isOwner ?? false
+                    ? Icons.person_4_rounded
+                    : Icons.person_rounded,
+                color: AppColors.white,
+                size: 20,
+              ),
+            ),
+            itemBuilder: (context) => <PopupMenuEntry<String>>[
+              PopupMenuItem(
+                enabled: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          currentUser?.isOwner ?? false
+                              ? Icons.person_4_rounded
+                              : Icons.person_rounded,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              currentUser?.name ?? 'User',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textPrimary,
+                                  ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              currentUser?.getRoleString() ?? 'User',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: AppColors.textSecondary,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                child: Row(
+                  children: const [
+                    Icon(Icons.person_outline, color: AppColors.primary),
+                    SizedBox(width: 10),
+                    Text('Profile'),
+                  ],
+                ),
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: const Text('Profile - Coming Soon'),
+                      backgroundColor: AppColors.info,
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              PopupMenuItem(
+                child: Row(
+                  children: const [
+                    Icon(Icons.settings_rounded, color: AppColors.primary),
+                    SizedBox(width: 10),
+                    Text('Settings'),
+                  ],
+                ),
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: const Text('Settings - Coming Soon'),
+                      backgroundColor: AppColors.info,
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                child: Row(
+                  children: const [
+                    Icon(Icons.logout_rounded, color: AppColors.error),
+                    SizedBox(width: 10),
+                    Text('Logout'),
+                  ],
+                ),
+                onTap: () {
+                  _showLogoutConfirmation(context, ref);
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Build modern navigation drawer
+  Widget _buildModernDrawer(BuildContext context, bool isOwner, User? user) {
+    return Drawer(
+      child: Container(
+        color: AppColors.background,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            // Modern drawer header
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.primary,
+                    AppColors.primary.withValues(alpha: 0.8),
+                  ],
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        isOwner ? Icons.person_4_rounded : Icons.person_rounded,
+                        color: AppColors.white,
+                        size: 32,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      user?.name ?? 'User',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: AppColors.white,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.3,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        user?.getRoleString() ?? 'User',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: AppColors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            if (isOwner) ...[
+              _buildModernDrawerItem(
+                context,
+                Icons.dashboard_rounded,
+                'Dashboard',
+                0,
+                isActive: _selectedIndex == 0,
+              ),
+              _buildModernDrawerItem(
+                context,
+                Icons.shopping_bag_rounded,
+                'Products',
+                1,
+              ),
+              _buildModernDrawerItem(
+                context,
+                Icons.inventory_2_rounded,
+                'Inventory',
+                2,
+              ),
+              _buildModernDrawerItem(
+                context,
+                Icons.shopping_cart_rounded,
+                'Purchases',
+                3,
+              ),
+              _buildModernDrawerItem(
+                context,
+                Icons.category_rounded,
+                'Categories',
+                4,
+              ),
+              _buildModernDrawerItem(
+                context,
+                Icons.warning_amber_rounded,
+                'Low Stock',
+                5,
+              ),
+              _buildModernDrawerItem(
+                context,
+                Icons.assessment_rounded,
+                'Reports',
+                6,
+              ),
+            ] else ...[
+              _buildModernDrawerItem(
+                context,
+                Icons.point_of_sale_rounded,
+                'Point of Sale',
+                0,
+                isActive: _selectedIndex == 0,
+              ),
+              _buildModernDrawerItem(
+                context,
+                Icons.receipt_long_rounded,
+                'Sales History',
+                1,
+              ),
+              _buildModernDrawerItem(
+                context,
+                Icons.inventory_2_rounded,
+                'Stock Check',
+                2,
+              ),
+            ],
+            const Spacer(),
+            const Divider(indent: 16, endIndent: 16),
+            _buildModernDrawerItem(
+              context,
+              Icons.logout_rounded,
+              'Logout',
+              -1,
+              isLogout: true,
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildModernDrawerItem(
+    BuildContext context,
+    IconData icon,
+    String label,
+    int index, {
+    bool isActive = false,
+    bool isLogout = false,
+  }) {
+    final color = isLogout ? AppColors.error : AppColors.primary;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () {
+            Navigator.pop(context);
+            if (isLogout) {
+              _showLogoutConfirmation(context, ref);
+            } else {
+              _onItemTapped(index);
+            }
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: isActive
+                  ? color.withValues(alpha: 0.15)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              border: isActive
+                  ? Border.all(
+                      color: color.withValues(alpha: 0.3),
+                      width: 1.5,
+                    )
+                  : null,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: isActive ? 0.2 : 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: color,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: isActive ? color : AppColors.textPrimary,
+                        fontWeight:
+                            isActive ? FontWeight.w900 : FontWeight.w600,
+                      ),
+                ),
+                if (isActive) ...[
+                  const Spacer(),
+                  Container(
+                    width: 4,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Build modern bottom navigation bar
+  Widget _buildModernBottomNavBar(bool isOwner) {
+    final items = isOwner
+        ? [
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.dashboard_rounded),
+              label: 'Dashboard',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.shopping_bag_rounded),
+              label: 'Products',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.inventory_2_rounded),
+              label: 'Inventory',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.shopping_cart_rounded),
+              label: 'Purchases',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.category_rounded),
+              label: 'Categories',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.warning_amber_rounded),
+              label: 'Alerts',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.assessment_rounded),
+              label: 'Reports',
+            ),
+          ]
+        : [
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.shopping_cart_rounded),
+              label: 'POS',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.receipt_rounded),
+              label: 'Sales',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.inventory_2_rounded),
+              label: 'Stock',
+            ),
+          ];
+
+    return Container(
+      decoration: BoxDecoration(
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: BottomNavigationBar(
+        items: items,
+        currentIndex: _selectedIndex,
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: AppColors.white,
+        selectedItemColor: AppColors.primary,
+        unselectedItemColor: AppColors.textSecondary.withValues(alpha: 0.5),
+        selectedFontSize: 12,
+        unselectedFontSize: 12,
+        onTap: _onItemTapped,
+        elevation: 0,
+      ),
+    );
+  }
+
+  void _showComingSoon(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Feature coming soon'),
+        backgroundColor: AppColors.info,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+  }
+
+  void _showLogoutConfirmation(BuildContext context, WidgetRef ref) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Logout'),
+        content: const Text('Are you sure you want to logout?'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              final authNotifier = ref.read(authStateProvider.notifier);
+              await authNotifier.logout();
+              if (context.mounted) {
+                Navigator.of(context).pushReplacementNamed('/login');
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.error,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+  }
+}
