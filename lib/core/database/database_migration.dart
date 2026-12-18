@@ -19,7 +19,7 @@ class MigrationVersion {
 /// Database migration manager
 /// Handles versioning and schema evolution
 class DatabaseMigrationManager {
-  static const int currentVersion = 1;
+  static const int currentVersion = 2;
 
   /// All available migrations
   static final List<MigrationVersion> migrations = [
@@ -28,12 +28,11 @@ class DatabaseMigrationManager {
       description: 'Initial schema',
       migration: _migrationV1,
     ),
-    // Add future migrations here
-    // MigrationVersion(
-    //   version: 2,
-    //   description: 'Add new column to products',
-    //   migration: _migrationV2,
-    // ),
+    MigrationVersion(
+      version: 2,
+      description: 'Add notes column to stock_movements table',
+      migration: _migrationV2,
+    ),
   ];
 
   /// Execute migrations up to target version
@@ -70,12 +69,31 @@ class DatabaseMigrationManager {
     AppLogger.database('V1 Migration: Initial schema');
   }
 
-  // Add future migration implementations here
-  // static Future<void> _migrationV2(Database db) async {
-  //   await db.execute(
-  //     'ALTER TABLE products ADD COLUMN sku TEXT UNIQUE',
-  //   );
-  // }
+  /// V2: Add notes column to stock_movements table
+  static Future<void> _migrationV2(Database db) async {
+    try {
+      AppLogger.database('V2 Migration: Adding notes column to stock_movements');
+      
+      // Check if column already exists
+      final tables = await db.rawQuery(
+        "PRAGMA table_info(stock_movements)",
+      );
+      
+      final hasNotesColumn = tables.any((col) => col['name'] == 'notes');
+      
+      if (!hasNotesColumn) {
+        await db.execute(
+          'ALTER TABLE stock_movements ADD COLUMN notes TEXT',
+        );
+        AppLogger.database('Added notes column to stock_movements table');
+      } else {
+        AppLogger.database('notes column already exists in stock_movements table');
+      }
+    } catch (e, stackTrace) {
+      AppLogger.error('V2 Migration failed', e, stackTrace);
+      rethrow;
+    }
+  }
 }
 
 /// Database backup and restore utilities
