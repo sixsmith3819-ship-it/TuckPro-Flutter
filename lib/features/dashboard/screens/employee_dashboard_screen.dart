@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/colors.dart';
 import '../widgets/app_shell.dart';
 import '../../sales/screens/pos_screen.dart';
 import '../../sales/screens/sales_history_screen.dart';
+import '../../sales/screens/cash_drawer_screen.dart';
 import '../../inventory/screens/inventory_screen.dart';
 
 /// Employee Dashboard Screen - Modern 2026 Design
@@ -164,7 +164,7 @@ class _EmployeeDashboardScreenState
                 Icons.payments_rounded,
                 'Cash Drawer',
                 AppColors.warning,
-                () => _showComingSoon(context, 'Cash Drawer'),
+                () => _navigateToCashDrawer(context),
               ),
             ),
             const SizedBox(width: 12),
@@ -533,6 +533,12 @@ class _EmployeeDashboardScreenState
   void _navigateToInventory(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const InventoryScreen()),
+    );
+  }
+
+  void _navigateToCashDrawer(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const CashDrawerScreen()),
     );
   }
 }
