@@ -319,7 +319,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
-            // Modern drawer header
+            // Enhanced modern drawer header
             Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -332,47 +332,145 @@ class _AppShellState extends ConsumerState<AppShell> {
                 ),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Profile avatar with enhanced styling
                     Container(
-                      padding: const EdgeInsets.all(10),
+                      width: 80,
+                      height: 80,
                       decoration: BoxDecoration(
-                        color: AppColors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(14),
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            AppColors.white.withValues(alpha: 0.3),
+                            AppColors.white.withValues(alpha: 0.1),
+                          ],
+                        ),
+                        border: Border.all(
+                          color: AppColors.white.withValues(alpha: 0.4),
+                          width: 2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.2),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
                       ),
-                      child: Icon(
-                        isOwner ? Icons.person_4_rounded : Icons.person_rounded,
-                        color: AppColors.white,
-                        size: 32,
+                      child: Center(
+                        child: Container(
+                          width: 60,
+                          height: 60,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.white.withValues(alpha: 0.15),
+                          ),
+                          child: Icon(
+                            isOwner ? Icons.person_4_rounded : Icons.person_rounded,
+                            color: AppColors.white,
+                            size: 40,
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
+                    
+                    // User name with better styling
                     Text(
                       user?.name ?? 'User',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                             color: AppColors.white,
                             fontWeight: FontWeight.w900,
                             letterSpacing: -0.3,
                           ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 8),
+                    
+                    // Role badge with improved design
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
+                        horizontal: 14,
+                        vertical: 6,
                       ),
                       decoration: BoxDecoration(
                         color: AppColors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColors.white.withValues(alpha: 0.3),
+                          width: 1.5,
+                        ),
                       ),
-                      child: Text(
-                        user?.getRoleString() ?? 'User',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: AppColors.white,
-                              fontWeight: FontWeight.w700,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isOwner 
+                              ? Icons.admin_panel_settings_rounded 
+                              : Icons.verified_user_rounded,
+                            color: AppColors.white,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            user?.getRoleString() ?? 'User',
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                  color: AppColors.white,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.5,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    
+                    // Status indicator
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF4CAF50).withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: const Color(0xFF4CAF50).withValues(alpha: 0.4),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: const Color(0xFF4CAF50),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF4CAF50).withValues(alpha: 0.5),
+                                  blurRadius: 6,
+                                )
+                              ],
                             ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Active',
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                  color: AppColors.white,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
