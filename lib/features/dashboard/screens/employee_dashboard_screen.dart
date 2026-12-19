@@ -5,6 +5,7 @@ import '../widgets/app_shell.dart';
 import '../../sales/screens/pos_screen.dart';
 import '../../sales/screens/sales_history_screen.dart';
 import '../../sales/screens/cash_drawer_screen.dart';
+import '../../sales/providers/sale_provider.dart';
 import '../../inventory/screens/inventory_screen.dart';
 
 /// Employee Dashboard Screen - Modern 2026 Design
@@ -21,6 +22,9 @@ class _EmployeeDashboardScreenState
     extends ConsumerState<EmployeeDashboardScreen> {
   @override
   Widget build(BuildContext context) {
+    // Watch sales stats provider
+    final todaySalesAsync = ref.watch(todaySalesStatsProvider);
+
     return AppShell(
       selectedIndex: 0,
       child: SingleChildScrollView(
@@ -48,8 +52,8 @@ class _EmployeeDashboardScreenState
                 _buildMainActionsSection(context),
                 const SizedBox(height: 32),
 
-                // Quick stats
-                _buildQuickStatsSection(context),
+                // Quick stats with real data
+                _buildQuickStatsSection(context, todaySalesAsync),
                 const SizedBox(height: 32),
 
                 // Info section with tips
@@ -320,37 +324,84 @@ class _EmployeeDashboardScreenState
     );
   }
 
-  Widget _buildQuickStatsSection(BuildContext context) {
+  Widget _buildQuickStatsSection(
+    BuildContext context,
+    AsyncValue<Map<String, dynamic>> todaySalesAsync,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Session Stats',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Session Stats',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.refresh_rounded, size: 20),
+              onPressed: () {
+                ref.invalidate(todaySalesStatsProvider);
+              },
+              tooltip: 'Refresh stats',
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         Row(
           children: [
             Expanded(
-              child: _buildStatCard(
-                context,
-                'Sales Today',
-                '0',
-                Icons.trending_up_rounded,
-                AppColors.success,
+              child: todaySalesAsync.when(
+                data: (stats) => _buildStatCard(
+                  context,
+                  'Sales Today',
+                  '\$${(stats['revenue'] as num).toStringAsFixed(2)}',
+                  Icons.trending_up_rounded,
+                  AppColors.success,
+                ),
+                loading: () => _buildStatCard(
+                  context,
+                  'Sales Today',
+                  'Loading...',
+                  Icons.trending_up_rounded,
+                  AppColors.success,
+                ),
+                error: (_, __) => _buildStatCard(
+                  context,
+                  'Sales Today',
+                  '\$0.00',
+                  Icons.trending_up_rounded,
+                  AppColors.success,
+                ),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _buildStatCard(
-                context,
-                'Transactions',
-                '0',
-                Icons.receipt_rounded,
-                AppColors.info,
+              child: todaySalesAsync.when(
+                data: (stats) => _buildStatCard(
+                  context,
+                  'Transactions',
+                  '${stats['count']}',
+                  Icons.receipt_rounded,
+                  AppColors.info,
+                ),
+                loading: () => _buildStatCard(
+                  context,
+                  'Transactions',
+                  'Loading...',
+                  Icons.receipt_rounded,
+                  AppColors.info,
+                ),
+                error: (_, __) => _buildStatCard(
+                  context,
+                  'Transactions',
+                  '0',
+                  Icons.receipt_rounded,
+                  AppColors.info,
+                ),
               ),
             ),
           ],
