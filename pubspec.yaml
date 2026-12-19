@@ -48,7 +48,6 @@ dependencies:
 
   # Camera & Gallery
   image_picker: ^1.0.0
-  image_cropper: ^1.5.0
 
 dev_dependencies:
   flutter_test:

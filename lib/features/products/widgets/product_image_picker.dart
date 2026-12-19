@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:image_cropper/image_cropper.dart';
 import '../../../app/theme/colors.dart';
 import '../../../core/utils/logger.dart';
 import '../../../core/services/product_image_service.dart';
@@ -9,7 +8,7 @@ import '../../../core/services/product_image_service.dart';
 typedef ImagePickerCallback = Future<void> Function(File? imageFile);
 
 /// Reusable product image picker widget
-/// Allows capturing photo or selecting from gallery with optional cropping
+/// Allows capturing photo or selecting from gallery
 class ProductImagePicker extends StatefulWidget {
   final String productName;
   final File? initialImage;
@@ -53,36 +52,13 @@ class _ProductImagePickerState extends State<ProductImagePicker> {
       );
 
       if (pickedFile != null) {
-        // Crop the image to 1:1 aspect ratio
-        final croppedFile = await ImageCropper().cropImage(
-          sourcePath: pickedFile.path,
-          aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
-          uiSettings: [
-            AndroidUiSettings(
-              toolbarTitle: 'Crop Product Image',
-              toolbarColor: AppColors.primary,
-              toolbarWidgetColor: Colors.white,
-              lockAspectRatio: true,
-              showCropGrid: true,
-            ),
-            IOSUiSettings(
-              title: 'Crop Product Image',
-              aspectRatioLockEnabled: true,
-              resetButtonHidden: false,
-              rotateButtonsHidden: false,
-            ),
-          ],
-        );
+        setState(() {
+          _selectedImage = File(pickedFile.path);
+          _selectedImagePath = null; // Clear old path since we have new image
+        });
 
-        if (croppedFile != null) {
-          setState(() {
-            _selectedImage = File(croppedFile.path);
-            _selectedImagePath = null; // Clear old path since we have new image
-          });
-
-          // Compress and save the image
-          await widget.onImageSelected(_selectedImage);
-        }
+        // Compress and save the image
+        await widget.onImageSelected(_selectedImage);
       }
     } catch (e) {
       AppLogger.error('[ProductImagePicker] Error picking image', e);
@@ -236,7 +212,7 @@ class _ProductImagePickerState extends State<ProductImagePicker> {
         // Info text
         const SizedBox(height: 8),
         Text(
-          '• Image will be cropped to square format\n• Max size: 50KB (auto-compressed)\n• Optional - product will work without an image',
+          '• Max size: 50KB (auto-compressed)\n• Optional - product will work without an image',
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: AppColors.gray600,
                 height: 1.5,

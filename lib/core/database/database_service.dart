@@ -4,6 +4,7 @@ import '../constants/app_constants.dart';
 import '../constants/database_constants.dart';
 import '../exceptions/app_exceptions.dart';
 import '../utils/logger.dart';
+import './database_migration.dart';
 
 /// Database service for TuckPro
 class DatabaseService {
@@ -317,7 +318,9 @@ class DatabaseService {
   /// Upgrade database schema
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     AppLogger.database('Upgrading database from version $oldVersion to $newVersion');
-    // Migration logic will be added here as the app evolves
+    
+    // Execute migrations
+    await DatabaseMigrationManager.executeMigrations(db, oldVersion, newVersion);
   }
 
   /// Create database indexes

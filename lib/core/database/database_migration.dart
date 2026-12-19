@@ -19,7 +19,7 @@ class MigrationVersion {
 /// Database migration manager
 /// Handles versioning and schema evolution
 class DatabaseMigrationManager {
-  static const int currentVersion = 2;
+  static const int currentVersion = 3;
 
   /// All available migrations
   static final List<MigrationVersion> migrations = [
@@ -32,6 +32,11 @@ class DatabaseMigrationManager {
       version: 2,
       description: 'Add notes column to stock_movements table',
       migration: _migrationV2,
+    ),
+    MigrationVersion(
+      version: 3,
+      description: 'Add image_path column to products table',
+      migration: _migrationV3,
     ),
   ];
 
@@ -91,6 +96,32 @@ class DatabaseMigrationManager {
       }
     } catch (e, stackTrace) {
       AppLogger.error('V2 Migration failed', e, stackTrace);
+      rethrow;
+    }
+  }
+
+  /// V3: Add image_path column to products table
+  static Future<void> _migrationV3(Database db) async {
+    try {
+      AppLogger.database('V3 Migration: Adding image_path column to products');
+      
+      // Check if column already exists
+      final tables = await db.rawQuery(
+        "PRAGMA table_info(products)",
+      );
+      
+      final hasImagePathColumn = tables.any((col) => col['name'] == 'image_path');
+      
+      if (!hasImagePathColumn) {
+        await db.execute(
+          'ALTER TABLE products ADD COLUMN image_path TEXT',
+        );
+        AppLogger.database('Added image_path column to products table');
+      } else {
+        AppLogger.database('image_path column already exists in products table');
+      }
+    } catch (e, stackTrace) {
+      AppLogger.error('V3 Migration failed', e, stackTrace);
       rethrow;
     }
   }

@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import '../models/expense_model.dart';
 import '../models/expense_category.dart';
 import '../providers/expense_provider.dart';
+import './add_expense_screen.dart';
+import '../../authentication/providers/auth_provider.dart';
 
 /// List of expenses with filtering and statistics
 class ExpenseListScreen extends ConsumerWidget {
@@ -217,10 +219,21 @@ class ExpenseListScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          // TODO: Navigate to add expense screen
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Add expense coming soon')),
-          );
+          final currentUser = ref.read(currentUserProvider);
+          if (currentUser != null) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => AddExpenseScreen(
+                  userId: currentUser.id,
+                ),
+              ),
+            );
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Please log in first')),
+            );
+          }
         },
         tooltip: 'Add Expense',
         child: const Icon(Icons.add),
