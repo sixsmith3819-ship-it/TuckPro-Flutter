@@ -805,40 +805,6 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
   }
 }
 
-          // Notes
-          TextField(
-            controller: _notesController,
-            decoration: InputDecoration(
-              labelText: 'Notes (optional)',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              isDense: true,
-            ),
-            maxLines: 2,
-          ),
-          const SizedBox(height: 16),
-
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: _saving ? null : _completeSale,
-              icon: _saving
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.check_circle),
-              label: Text(_saving ? 'Saving...' : 'Complete Sale'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// One cart line with +/- quantity controls validated against stock
 class _CartLine extends ConsumerWidget {
   final CartItem item;
@@ -1053,41 +1019,6 @@ class _CartLine extends ConsumerWidget {
                 ],
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-                          width: 1.5,
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.add_circle,
-                        color: Colors.green,
-                        size: 28,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(
-            width: 80,
-            child: Text(
-              item.subtotal.toStringAsFixed(2),
-              textAlign: TextAlign.right,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.bold),
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.close, size: 18),
-            onPressed: () =>
-                ref.read(cartProvider.notifier).removeItem(product.id),
           ),
         ],
       ),
