@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/colors.dart';
@@ -6,9 +7,12 @@ import '../models/category_model.dart';
 import '../repositories/product_repository.dart';
 import '../repositories/category_repository.dart';
 import '../providers/product_provider.dart';
+import '../widgets/product_image_picker.dart';
 import '../../../core/database/database_service.dart';
 import '../../../core/utils/logger.dart';
 import '../../../core/exceptions/app_exceptions.dart';
+import '../../../core/services/product_image_service.dart';
+import '../../authentication/services/session_service.dart';
 
 /// Product form screen for adding or editing products
 class ProductFormScreen extends ConsumerStatefulWidget {
@@ -31,6 +35,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   late final TextEditingController _quantityController;
 
   String? _selectedCategoryId;
+  File? _selectedImage;
+  String? _selectedImagePath;
   bool _isLoading = false;
   String? _errorMessage;
   late ProductRepository _repository;
@@ -55,6 +61,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _quantityController =
         TextEditingController(text: widget.product?.quantity.toString() ?? '0');
     _selectedCategoryId = widget.product?.categoryId;
+    _selectedImagePath = widget.product?.imagePath;
   }
 
   void _initializeRepository() async {
@@ -164,6 +171,31 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     return true;
   }
 
+  Future<void> _onImageSelected(File? imageFile) async {
+    if (imageFile != null) {
+      setState(() {
+        _selectedImage = imageFile;
+      });
+      
+      // Compress and save the image
+      final savedPath = await ProductImageService.compressAndSaveImage(
+        imageFile: imageFile,
+      );
+      if (savedPath != null) {
+        setState(() {
+          _selectedImagePath = savedPath;
+        });
+      }
+    }
+  }
+
+  Future<void> _onImageRemoved() async {
+    setState(() {
+      _selectedImage = null;
+      _selectedImagePath = null;
+    });
+  }
+
   Future<void> _saveProduct() async {
     if (!_validateForm()) return;
 
@@ -172,6 +204,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     });
 
     try {
+      // Record activity before saving to prevent timeout
+      final sessionService = SessionService();
+      sessionService.recordActivity();
+
       final name = _nameController.text.trim();
       final categoryId = _selectedCategoryId!;
       final sellingPrice = double.parse(_sellingPriceController.text);
@@ -188,7 +224,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           costPrice: costPrice,
           minStockLevel: minStock,
           quantity: quantity,
+          imagePath: _selectedImagePath,
         );
+
+        // Record activity after successful save
+        sessionService.recordActivity();
 
         // Refresh product list
         await ref.refresh(allProductsProvider.future);
@@ -212,7 +252,11 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           costPrice: costPrice,
           minStockLevel: minStock,
           quantity: quantity,
+          imagePath: _selectedImagePath,
         );
+
+        // Record activity after successful save
+        sessionService.recordActivity();
 
         // Refresh product data
         await ref.refresh(singleProductProvider(widget.product!.id).future);
@@ -299,6 +343,18 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
+
+              // Product image picker
+              ProductImagePicker(
+                productName: _nameController.text.isNotEmpty 
+                    ? _nameController.text 
+                    : 'Product',
+                initialImage: _selectedImage,
+                initialImagePath: _selectedImagePath,
+                onImageSelected: _onImageSelected,
+                onImageRemoved: _onImageRemoved,
+              ),
+              const SizedBox(height: 24),
 
               // Form fields
               _buildProductNameField(context),
