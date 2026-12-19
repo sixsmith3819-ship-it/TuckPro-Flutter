@@ -33,7 +33,7 @@ class _TuckProAppState extends State<TuckProApp> with WidgetsBindingObserver {
     // Record activity when app comes back to foreground
     // This prevents session timeout when user opens camera
     if (state == AppLifecycleState.resumed) {
-      SessionService.instance.recordActivity();
+      SessionService().recordActivity();
     }
   }
 
