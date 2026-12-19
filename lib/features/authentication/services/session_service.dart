@@ -9,7 +9,7 @@ class SessionService {
   User? _currentUser;
   DateTime? _sessionStartTime;
   DateTime? _lastActivityTime;
-  static const Duration _inactivityTimeout = Duration(minutes: 30);
+  static const Duration _inactivityTimeout = Duration(minutes: 60);
 
   SessionService._internal();
 

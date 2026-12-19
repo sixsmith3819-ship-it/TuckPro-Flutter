@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../app/theme/colors.dart';
 import '../../../core/utils/logger.dart';
 import '../../../core/services/product_image_service.dart';
+import '../../../features/authentication/services/session_service.dart';
 
 typedef ImagePickerCallback = Future<void> Function(File? imageFile);
 
@@ -51,10 +52,16 @@ class _ProductImagePickerState extends State<ProductImagePicker> {
         imageQuality: 85,
       );
 
+      // Record activity when returning from camera/gallery
+      // This prevents session timeout
       if (pickedFile != null) {
+        // Import SessionService and record activity
+        final sessionService = SessionService();
+        sessionService.recordActivity();
+        
         setState(() {
           _selectedImage = File(pickedFile.path);
-          _selectedImagePath = null; // Clear old path since we have new image
+          _selectedImagePath = null;
         });
 
         // Compress and save the image
@@ -142,7 +149,7 @@ class _ProductImagePickerState extends State<ProductImagePicker> {
                           // Remove button
                           FloatingActionButton.small(
                             heroTag: 'remove_${widget.productName}',
-                            backgroundColor: AppColors.danger,
+                            backgroundColor: AppColors.error,
                             child: const Icon(Icons.delete),
                             onPressed: _isLoading ? null : _removeImage,
                           ),
