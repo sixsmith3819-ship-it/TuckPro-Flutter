@@ -96,6 +96,7 @@ class DatabaseService {
           ${DatabaseConstants.columnProductsQuantity} REAL NOT NULL DEFAULT 0,
           ${DatabaseConstants.columnProductsMinStock} REAL NOT NULL DEFAULT 10,
           ${DatabaseConstants.columnProductsActive} INTEGER NOT NULL DEFAULT 1,
+          image_path TEXT,
           ${DatabaseConstants.columnCreatedAt} TEXT NOT NULL,
           ${DatabaseConstants.columnUpdatedAt} TEXT NOT NULL,
           FOREIGN KEY (${DatabaseConstants.columnProductsCategoryId}) 
@@ -193,6 +194,7 @@ class DatabaseService {
           ${DatabaseConstants.columnStockMovementsNewQuantity} REAL NOT NULL,
           ${DatabaseConstants.columnStockMovementsReason} TEXT NOT NULL,
           ${DatabaseConstants.columnStockMovementsUserId} TEXT NOT NULL,
+          notes TEXT,
           ${DatabaseConstants.columnCreatedAt} TEXT NOT NULL,
           FOREIGN KEY (${DatabaseConstants.columnStockMovementsProductId}) 
             REFERENCES ${DatabaseConstants.tableProducts}(${DatabaseConstants.columnId}),
