@@ -34,7 +34,7 @@ class LocalStorageService {
     try {
       await _ensureInitialized();
       final themeStr = _prefs.getString('theme_mode') ?? 'light';
-      
+
       return switch (themeStr) {
         'dark' => ThemeMode.dark,
         'system' => ThemeMode.system,
@@ -192,3 +192,4 @@ class LocalStorageService {
       AppLogger.error('Failed to set business email', e, stackTrace);
     }
   }
+}

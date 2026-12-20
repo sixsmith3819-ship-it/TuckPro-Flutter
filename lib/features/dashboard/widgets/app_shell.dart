@@ -6,7 +6,6 @@ import '../../../features/authentication/models/user_model.dart';
 import '../../products/screens/products_list_screen.dart';
 import '../../products/screens/categories_list_screen.dart';
 import '../../inventory/screens/inventory_screen.dart';
-import '../../purchases/screens/purchases_list_screen.dart';
 import '../../low_stock_monitoring/screens/low_stock_screen.dart';
 import '../../sales/screens/pos_screen.dart';
 import '../../sales/screens/sales_history_screen.dart';
@@ -51,7 +50,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final isOwner = currentUser?.isOwner ?? false;
     
     // Validate index is within range
-    final maxIndex = isOwner ? 6 : 2;
+    final maxIndex = isOwner ? 5 : 2;
     if (index < 0 || index > maxIndex) {
       return;
     }
@@ -89,25 +88,18 @@ class _AppShellState extends ConsumerState<AppShell> {
         case 3:
           Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (context) => const PurchasesListScreen(),
+              builder: (context) => const CategoriesListScreen(),
             ),
           );
           break;
         case 4:
           Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (context) => const CategoriesListScreen(),
-            ),
-          );
-          break;
-        case 5:
-          Navigator.of(context).push(
-            MaterialPageRoute(
               builder: (context) => const LowStockScreen(),
             ),
           );
           break;
-        case 6:
+        case 5:
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (context) => const ReportsScreen(),
@@ -518,27 +510,21 @@ class _AppShellState extends ConsumerState<AppShell> {
               ),
               _buildModernDrawerItem(
                 context,
-                Icons.shopping_cart_rounded,
-                'Purchases',
-                3,
-              ),
-              _buildModernDrawerItem(
-                context,
                 Icons.category_rounded,
                 'Categories',
-                4,
+                3,
               ),
               _buildModernDrawerItem(
                 context,
                 Icons.warning_amber_rounded,
                 'Low Stock',
-                5,
+                4,
               ),
               _buildModernDrawerItem(
                 context,
                 Icons.assessment_rounded,
                 'Reports',
-                6,
+                5,
               ),
             ] else ...[
               _buildModernDrawerItem(
@@ -672,10 +658,6 @@ class _AppShellState extends ConsumerState<AppShell> {
             const BottomNavigationBarItem(
               icon: Icon(Icons.inventory_2_rounded),
               label: 'Inventory',
-            ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.shopping_cart_rounded),
-              label: 'Purchases',
             ),
             const BottomNavigationBarItem(
               icon: Icon(Icons.category_rounded),
