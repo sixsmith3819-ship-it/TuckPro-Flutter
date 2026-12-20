@@ -1,21 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/colors.dart';
+import '../../../app/providers/theme_provider.dart';
+import '../../../core/services/local_storage_service.dart';
 
 /// General Settings Screen - Language, Theme, Currency
-class GeneralSettingsScreen extends StatefulWidget {
+class GeneralSettingsScreen extends ConsumerStatefulWidget {
   const GeneralSettingsScreen({Key? key}) : super(key: key);
 
   @override
-  State<GeneralSettingsScreen> createState() => _GeneralSettingsScreenState();
+  ConsumerState<GeneralSettingsScreen> createState() => _GeneralSettingsScreenState();
 }
 
-class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
-  String _selectedLanguage = 'English';
-  String _selectedTheme = 'Light';
-  String _selectedCurrency = 'USD';
+class _GeneralSettingsScreenState extends ConsumerState<GeneralSettingsScreen> {
+  late String _selectedLanguage;
+  late String _selectedCurrency;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
+
+  Future<void> _loadSettings() async {
+    final storage = LocalStorageService();
+    final language = await storage.getLanguage();
+    final currency = await storage.getCurrency();
+    
+    setState(() {
+      _selectedLanguage = language == 'en' ? 'English' : language;
+      _selectedCurrency = currency;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeModeProvider);
+    final selectedTheme = switch (themeMode) {
+      ThemeMode.dark => 'Dark',
+      ThemeMode.system => 'System',
+      _ => 'Light',
+    };
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -47,7 +73,7 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
               _buildSettingCard(
                 context,
                 'Display Theme',
-                _selectedTheme,
+                selectedTheme,
                 Icons.brightness_6,
                 () => _showThemeDialog(),
               ),
@@ -193,10 +219,14 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
                     title: Text(lang),
                     value: lang,
                     groupValue: _selectedLanguage,
-                    onChanged: (value) {
+                    onChanged: (value) async {
+                      final storage = LocalStorageService();
+                      await storage.setLanguage(value == 'English' ? 'en' : value!.toLowerCase());
                       setState(() => _selectedLanguage = value!);
-                      Navigator.pop(context);
-                      _showSavedSnackBar();
+                      if (mounted) {
+                        Navigator.pop(context);
+                        _showSavedSnackBar();
+                      }
                     },
                   ))
               .toList(),
@@ -213,16 +243,31 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: ['Light', 'Dark', 'System']
-              .map((theme) => RadioListTile<String>(
-                    title: Text(theme),
-                    value: theme,
-                    groupValue: _selectedTheme,
-                    onChanged: (value) {
-                      setState(() => _selectedTheme = value!);
-                      Navigator.pop(context);
-                      _showSavedSnackBar();
-                    },
-                  ))
+              .map((theme) {
+                final themeMode = switch (theme) {
+                  'Dark' => ThemeMode.dark,
+                  'System' => ThemeMode.system,
+                  _ => ThemeMode.light,
+                };
+                
+                final currentTheme = ref.read(themeModeProvider);
+                final isSelected = currentTheme == themeMode;
+                
+                return RadioListTile<ThemeMode>(
+                  title: Text(theme),
+                  value: themeMode,
+                  groupValue: currentTheme,
+                  onChanged: (value) {
+                    if (value != null) {
+                      ref.read(themeModeProvider.notifier).setTheme(value);
+                      if (mounted) {
+                        Navigator.pop(context);
+                        _showSavedSnackBar();
+                      }
+                    }
+                  },
+                );
+              })
               .toList(),
         ),
       ),
@@ -241,10 +286,14 @@ class _GeneralSettingsScreenState extends State<GeneralSettingsScreen> {
                     title: Text(currency),
                     value: currency,
                     groupValue: _selectedCurrency,
-                    onChanged: (value) {
-                      setState(() => _selectedCurrency = value!);
-                      Navigator.pop(context);
-                      _showSavedSnackBar();
+                    onChanged: (value) async {
+                      final storage = LocalStorageService();
+                      await storage.setCurrency(value!);
+                      setState(() => _selectedCurrency = value);
+                      if (mounted) {
+                        Navigator.pop(context);
+                        _showSavedSnackBar();
+                      }
                     },
                   ))
               .toList(),

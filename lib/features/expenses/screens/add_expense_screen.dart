@@ -6,13 +6,15 @@ import '../models/expense_model.dart';
 import '../models/expense_category.dart';
 import '../providers/expense_provider.dart';
 
-/// Screen for adding a new expense
+/// Screen for adding a new expense or editing an existing one
 class AddExpenseScreen extends ConsumerStatefulWidget {
   final String userId; // Current user ID
+  final Expense? expenseToEdit; // If provided, screen is in edit mode
 
   const AddExpenseScreen({
     Key? key,
     required this.userId,
+    this.expenseToEdit,
   }) : super(key: key);
 
   @override
@@ -34,6 +36,16 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     _titleController = TextEditingController();
     _amountController = TextEditingController();
     _descriptionController = TextEditingController();
+    
+    // If editing, populate fields with existing data
+    if (widget.expenseToEdit != null) {
+      final expense = widget.expenseToEdit!;
+      _titleController.text = expense.title;
+      _amountController.text = expense.amount.toString();
+      _descriptionController.text = expense.description ?? '';
+      _selectedCategory = expense.category;
+      _selectedDate = expense.expenseDate;
+    }
   }
 
   @override
@@ -46,9 +58,11 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isEditMode = widget.expenseToEdit != null;
+    
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Record Expense'),
+        title: Text(isEditMode ? 'Edit Expense' : 'Record Expense'),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -174,7 +188,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                                 strokeWidth: 2,
                               ),
                             )
-                          : const Text('Record Expense'),
+                          : Text(widget.expenseToEdit != null ? 'Update Expense' : 'Record Expense'),
                     ),
                   ),
                 ],
@@ -225,24 +239,42 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     try {
       final repo = await ref.read(expenseRepositoryProvider.future);
 
-      await repo.createExpense(
-        title: title,
-        category: _selectedCategory,
-        amount: amount,
-        userId: widget.userId,
-        description: _descriptionController.text.trim().isEmpty
-            ? null
-            : _descriptionController.text.trim(),
-        expenseDate: _selectedDate,
-      );
+      if (widget.expenseToEdit != null) {
+        // Update existing expense
+        final updatedExpense = widget.expenseToEdit!.copyWith(
+          title: title,
+          category: _selectedCategory,
+          amount: amount,
+          description: _descriptionController.text.trim().isEmpty
+              ? null
+              : _descriptionController.text.trim(),
+          expenseDate: _selectedDate,
+        );
+
+        await repo.updateExpense(updatedExpense);
+      } else {
+        // Create new expense
+        await repo.createExpense(
+          title: title,
+          category: _selectedCategory,
+          amount: amount,
+          userId: widget.userId,
+          description: _descriptionController.text.trim().isEmpty
+              ? null
+              : _descriptionController.text.trim(),
+          expenseDate: _selectedDate,
+        );
+      }
 
       ref.refreshExpenses();
 
       if (mounted) {
         Navigator.pop(context, true);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Expense recorded successfully'),
+          SnackBar(
+            content: Text(widget.expenseToEdit != null
+                ? 'Expense updated successfully'
+                : 'Expense recorded successfully'),
             backgroundColor: Colors.green,
           ),
         );

@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/colors.dart';
+import '../../../app/providers/business_provider.dart';
 
 /// Business Settings Screen
-class BusinessSettingsScreen extends StatefulWidget {
+class BusinessSettingsScreen extends ConsumerStatefulWidget {
   const BusinessSettingsScreen({Key? key}) : super(key: key);
 
   @override
-  State<BusinessSettingsScreen> createState() => _BusinessSettingsScreenState();
+  ConsumerState<BusinessSettingsScreen> createState() =>
+      _BusinessSettingsScreenState();
 }
 
-class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
+class _BusinessSettingsScreenState
+    extends ConsumerState<BusinessSettingsScreen> {
   late TextEditingController _businessNameController;
   late TextEditingController _addressController;
   late TextEditingController _phoneController;
@@ -19,10 +23,42 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
   @override
   void initState() {
     super.initState();
-    _businessNameController = TextEditingController(text: 'TuckPro');
-    _addressController = TextEditingController(text: '');
-    _phoneController = TextEditingController(text: '');
-    _emailController = TextEditingController(text: '');
+    _businessNameController = TextEditingController();
+    _addressController = TextEditingController();
+    _phoneController = TextEditingController();
+    _emailController = TextEditingController();
+    _loadBusinessSettings();
+  }
+
+  Future<void> _loadBusinessSettings() async {
+    final nameAsync = ref.read(businessNameProvider);
+    final addressAsync = ref.read(businessAddressProvider);
+    final phoneAsync = ref.read(businessPhoneProvider);
+    final emailAsync = ref.read(businessEmailProvider);
+
+    nameAsync.whenData((name) {
+      if (mounted) {
+        _businessNameController.text = name;
+      }
+    });
+
+    addressAsync.whenData((address) {
+      if (mounted) {
+        _addressController.text = address;
+      }
+    });
+
+    phoneAsync.whenData((phone) {
+      if (mounted) {
+        _phoneController.text = phone;
+      }
+    });
+
+    emailAsync.whenData((email) {
+      if (mounted) {
+        _emailController.text = email;
+      }
+    });
   }
 
   @override
@@ -99,7 +135,8 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation(AppColors.white),
+                            valueColor:
+                                AlwaysStoppedAnimation(AppColors.white),
                           ),
                         )
                       : const Text('Save Changes'),
@@ -129,9 +166,10 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
                     Expanded(
                       child: Text(
                         'These settings will be used in receipts and reports.',
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: AppColors.info,
-                            ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: AppColors.info,
+                                ),
                       ),
                     ),
                   ],
@@ -208,9 +246,19 @@ class _BusinessSettingsScreenState extends State<BusinessSettingsScreen> {
     setState(() => _isSaving = true);
 
     try {
-      // TODO: Save to database
-      // For now, just show success message
-      await Future.delayed(const Duration(milliseconds: 500));
+      final notifier = ref.read(businessSettingsProvider.notifier);
+      await notifier.saveAllSettings(
+        name: _businessNameController.text.trim(),
+        address: _addressController.text.trim(),
+        phone: _phoneController.text.trim(),
+        email: _emailController.text.trim(),
+      );
+
+      // Refresh the providers
+      ref.refresh(businessNameProvider);
+      ref.refresh(businessAddressProvider);
+      ref.refresh(businessPhoneProvider);
+      ref.refresh(businessEmailProvider);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

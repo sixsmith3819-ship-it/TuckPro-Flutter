@@ -46,6 +46,9 @@ dependencies:
   image: ^4.0.0
   path_provider: ^2.1.0
 
+  # Local Storage
+  shared_preferences: ^2.2.0
+
   # Camera & Gallery
   image_picker: ^1.0.0
 

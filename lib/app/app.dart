@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app/theme/theme.dart';
+import '../app/providers/theme_provider.dart';
 import '../core/constants/app_constants.dart';
 import '../features/dashboard/screens/splash_screen_modern.dart';
 import '../features/dashboard/screens/owner_dashboard_screen.dart';
@@ -8,14 +10,14 @@ import '../features/authentication/screens/login_screen_modern.dart';
 import '../features/authentication/services/session_service.dart';
 
 /// Main application widget
-class TuckProApp extends StatefulWidget {
+class TuckProApp extends ConsumerStatefulWidget {
   const TuckProApp({super.key});
 
   @override
-  State<TuckProApp> createState() => _TuckProAppState();
+  ConsumerState<TuckProApp> createState() => _TuckProAppState();
 }
 
-class _TuckProAppState extends State<TuckProApp> with WidgetsBindingObserver {
+class _TuckProAppState extends ConsumerState<TuckProApp> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -39,11 +41,13 @@ class _TuckProAppState extends State<TuckProApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeModeProvider);
+
     return MaterialApp(
       title: AppConstants.appName,
       theme: AppTheme.lightTheme(),
       darkTheme: AppTheme.darkTheme(),
-      themeMode: ThemeMode.light,
+      themeMode: themeMode,
       debugShowCheckedModeBanner: false,
       home: const ModernSplashScreen(),
       routes: {
