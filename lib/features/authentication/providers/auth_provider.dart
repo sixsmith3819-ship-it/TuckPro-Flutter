@@ -223,6 +223,35 @@ class AuthStateNotifierClass extends AsyncNotifier<User?> {
       return false;
     }
   }
+
+  /// Update user profile picture
+  Future<void> updateUserProfilePicture(
+    String userId,
+    String profilePicturePath,
+  ) async {
+    try {
+      AppLogger.authentication('Updating profile picture for user: $userId');
+      await _authRepository.updateUserProfilePicture(
+        userId: userId,
+        profilePicturePath: profilePicturePath,
+      );
+
+      // If updating current user, update state
+      final currentUser = state.whenData((u) => u).value;
+      if (currentUser != null && currentUser.id == userId) {
+        final updatedUser = currentUser.copyWith(
+          profilePicturePath: profilePicturePath,
+          profilePictureUpdatedAt: DateTime.now(),
+        );
+        state = AsyncValue.data(updatedUser);
+      }
+
+      AppLogger.authentication('Profile picture updated successfully for user: $userId');
+    } catch (e) {
+      AppLogger.error('Failed to update profile picture', e);
+      rethrow;
+    }
+  }
 }
 
 // ==============================================================================

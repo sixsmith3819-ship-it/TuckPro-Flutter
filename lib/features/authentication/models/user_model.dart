@@ -18,6 +18,8 @@ class User {
   final DateTime? lastLogin;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final String? profilePicturePath;
+  final DateTime? profilePictureUpdatedAt;
 
   const User({
     required this.id,
@@ -29,6 +31,8 @@ class User {
     this.lastLogin,
     required this.createdAt,
     required this.updatedAt,
+    this.profilePicturePath,
+    this.profilePictureUpdatedAt,
   });
 
   /// Create a user from map (database retrieval)
@@ -45,6 +49,10 @@ class User {
           : null,
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),
+      profilePicturePath: map['profile_picture_path'] as String?,
+      profilePictureUpdatedAt: map['profile_picture_updated_at'] != null
+          ? DateTime.parse(map['profile_picture_updated_at'] as String)
+          : null,
     );
   }
 
@@ -60,6 +68,8 @@ class User {
       'last_login': lastLogin?.toIso8601String(),
       'created_at': createdAt.toIso8601String(),
       'updated_at': updatedAt.toIso8601String(),
+      'profile_picture_path': profilePicturePath,
+      'profile_picture_updated_at': profilePictureUpdatedAt?.toIso8601String(),
     };
   }
 
@@ -74,6 +84,8 @@ class User {
     DateTime? lastLogin,
     DateTime? createdAt,
     DateTime? updatedAt,
+    String? profilePicturePath,
+    DateTime? profilePictureUpdatedAt,
   }) {
     return User(
       id: id ?? this.id,
@@ -85,6 +97,8 @@ class User {
       lastLogin: lastLogin ?? this.lastLogin,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      profilePicturePath: profilePicturePath ?? this.profilePicturePath,
+      profilePictureUpdatedAt: profilePictureUpdatedAt ?? this.profilePictureUpdatedAt,
     );
   }
 
@@ -123,6 +137,9 @@ class User {
 
   /// Check if user is an employee
   bool get isEmployee => role == UserRole.employee;
+
+  /// Check if user has a profile picture
+  bool get hasProfilePicture => profilePicturePath != null && profilePicturePath!.isNotEmpty;
 
   /// Get role as string
   String getRoleString() {

@@ -293,6 +293,33 @@ class AuthRepository extends BaseRepository<User> {
     }
   }
 
+  /// Update user profile picture
+  Future<void> updateUserProfilePicture({
+    required String userId,
+    required String profilePicturePath,
+  }) async {
+    try {
+      AppLogger.authentication('Updating profile picture for user: $userId');
+
+      final user = await getUserById(userId);
+      if (user == null) {
+        throw Exception('User not found: $userId');
+      }
+
+      final updatedUser = user.copyWith(
+        profilePicturePath: profilePicturePath,
+        profilePictureUpdatedAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+      await update(updatedUser);
+
+      AppLogger.authentication('Profile picture updated for user: $userId');
+    } catch (e, stackTrace) {
+      AppLogger.error('Failed to update profile picture', e, stackTrace);
+      rethrow;
+    }
+  }
+
   /// Check if owner account exists
   Future<bool> hasOwnerAccount() async {
     try {

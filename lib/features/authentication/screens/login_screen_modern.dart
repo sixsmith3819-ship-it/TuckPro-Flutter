@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:io';
 import '../../../app/theme/colors.dart';
 import '../models/user_model.dart';
 import '../repositories/auth_repository.dart';
@@ -54,6 +55,52 @@ class _ModernLoginScreenState extends ConsumerState<ModernLoginScreen> with Tick
     _fadeController.dispose();
     _slideController.dispose();
     super.dispose();
+  }
+
+  /// Build user avatar widget with profile picture or fallback
+  Widget _buildUserAvatar(User user) {
+    if (user.hasProfilePicture && user.profilePicturePath != null) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Image.file(
+          File(user.profilePicturePath!),
+          width: 48,
+          height: 48,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            return _buildDefaultAvatar(user);
+          },
+        ),
+      );
+    }
+    return _buildDefaultAvatar(user);
+  }
+
+  /// Build default avatar with initials
+  Widget _buildDefaultAvatar(User user) {
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primary,
+            AppColors.success,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Center(
+        child: Text(
+          user.name[0].toUpperCase(),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: 18,
+          ),
+        ),
+      ),
+    );
   }
 
   void _initializeAndLoadUsers() async {
@@ -633,29 +680,8 @@ class _ModernLoginScreenState extends ConsumerState<ModernLoginScreen> with Tick
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  AppColors.primary,
-                                  AppColors.success,
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Center(
-                              child: Text(
-                                user.name[0].toUpperCase(),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 18,
-                                ),
-                              ),
-                            ),
-                          ),
+                          // Profile picture or avatar
+                          _buildUserAvatar(user),
                           const SizedBox(width: 16),
                           Expanded(
                             child: Column(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/colors.dart';
 import '../../authentication/providers/auth_provider.dart';
+import '../widgets/profile_picture_picker.dart';
 
 /// User Profile Screen - Display and manage user profile information
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -53,34 +54,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    // Avatar
-                    Container(
-                      width: 100,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            AppColors.white.withValues(alpha: 0.3),
-                            AppColors.white.withValues(alpha: 0.1),
-                          ],
-                        ),
-                        border: Border.all(
-                          color: AppColors.white.withValues(alpha: 0.5),
-                          width: 3,
-                        ),
-                      ),
-                      child: Center(
-                        child: Icon(
-                          isOwner
-                              ? Icons.person_4_rounded
-                              : Icons.person_rounded,
-                          color: AppColors.white,
-                          size: 60,
-                        ),
-                      ),
+                    // Avatar with picture picker
+                    ProfilePicturePicker(
+                      size: 100,
+                      onPictureSelected: (picturePath) {
+                        // Refresh UI
+                        setState(() {});
+                      },
                     ),
                     const SizedBox(height: 20),
 

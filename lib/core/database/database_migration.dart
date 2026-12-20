@@ -19,7 +19,7 @@ class MigrationVersion {
 /// Database migration manager
 /// Handles versioning and schema evolution
 class DatabaseMigrationManager {
-  static const int currentVersion = 3;
+  static const int currentVersion = 4;
 
   /// All available migrations
   static final List<MigrationVersion> migrations = [
@@ -37,6 +37,11 @@ class DatabaseMigrationManager {
       version: 3,
       description: 'Add image_path column to products table',
       migration: _migrationV3,
+    ),
+    MigrationVersion(
+      version: 4,
+      description: 'Add profile picture columns to users table',
+      migration: _migrationV4,
     ),
   ];
 
@@ -122,6 +127,42 @@ class DatabaseMigrationManager {
       }
     } catch (e, stackTrace) {
       AppLogger.error('V3 Migration failed', e, stackTrace);
+      rethrow;
+    }
+  }
+
+  /// V4: Add profile picture columns to users table
+  static Future<void> _migrationV4(Database db) async {
+    try {
+      AppLogger.database('V4 Migration: Adding profile picture columns to users table');
+      
+      // Check if columns already exist
+      final tables = await db.rawQuery(
+        "PRAGMA table_info(users)",
+      );
+      
+      final hasProfilePicturePath = tables.any((col) => col['name'] == 'profile_picture_path');
+      final hasProfilePictureUpdatedAt = tables.any((col) => col['name'] == 'profile_picture_updated_at');
+      
+      if (!hasProfilePicturePath) {
+        await db.execute(
+          'ALTER TABLE users ADD COLUMN profile_picture_path TEXT',
+        );
+        AppLogger.database('Added profile_picture_path column to users table');
+      } else {
+        AppLogger.database('profile_picture_path column already exists in users table');
+      }
+
+      if (!hasProfilePictureUpdatedAt) {
+        await db.execute(
+          'ALTER TABLE users ADD COLUMN profile_picture_updated_at TEXT',
+        );
+        AppLogger.database('Added profile_picture_updated_at column to users table');
+      } else {
+        AppLogger.database('profile_picture_updated_at column already exists in users table');
+      }
+    } catch (e, stackTrace) {
+      AppLogger.error('V4 Migration failed', e, stackTrace);
       rethrow;
     }
   }

@@ -25,5 +25,5 @@ class AppConstants {
   
   /// Database
   static const String databaseName = 'tuckpro.db';
-  static const int databaseVersion = 3;
+  static const int databaseVersion = 4;
 }

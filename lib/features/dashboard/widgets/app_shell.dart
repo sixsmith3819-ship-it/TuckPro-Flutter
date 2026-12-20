@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:io';
 import '../../../app/theme/colors.dart';
 import '../../../features/authentication/providers/auth_provider.dart';
 import '../../../features/authentication/models/user_model.dart';
@@ -12,6 +13,8 @@ import '../../sales/screens/sales_history_screen.dart';
 import '../../reports/screens/reports_screen.dart';
 import '../../settings/screens/profile_screen.dart';
 import '../../settings/screens/settings_screen.dart';
+import '../../../core/services/image_service.dart';
+import '../../../app/providers/profile_picture_provider.dart';
 
 /// App shell with modern navigation drawer and bottom nav
 class AppShell extends ConsumerStatefulWidget {
@@ -150,6 +153,76 @@ class _AppShellState extends ConsumerState<AppShell> {
     );
   }
 
+  /// Build profile icon widget for app bar
+  Widget _buildProfileIcon(User? currentUser) {
+    if (currentUser?.hasProfilePicture ?? false) {
+      return Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: AppColors.white.withValues(alpha: 0.3),
+            width: 2,
+          ),
+        ),
+        child: ClipOval(
+          child: currentUser!.profilePicturePath != null
+              ? Image.file(
+                  File(currentUser.profilePicturePath!),
+                  width: 32,
+                  height: 32,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return _buildDefaultProfileIcon(currentUser);
+                  },
+                )
+              : _buildDefaultProfileIcon(currentUser),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: AppColors.white.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(
+        currentUser?.isOwner ?? false
+            ? Icons.person_4_rounded
+            : Icons.person_rounded,
+        color: AppColors.white,
+        size: 20,
+      ),
+    );
+  }
+
+  Widget _buildDefaultProfileIcon(User user) {
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.primary,
+            AppColors.success,
+          ],
+        ),
+      ),
+      child: Center(
+        child: Text(
+          user.name[0].toUpperCase(),
+          style: const TextStyle(
+            color: AppColors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: 14,
+          ),
+        ),
+      ),
+    );
+  }
+
   /// Build modern app bar
   PreferredSizeWidget _buildModernAppBar(
     BuildContext context,
@@ -192,20 +265,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
             ),
-            icon: Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                currentUser?.isOwner ?? false
-                    ? Icons.person_4_rounded
-                    : Icons.person_rounded,
-                color: AppColors.white,
-                size: 20,
-              ),
-            ),
+            icon: _buildProfileIcon(currentUser),
             itemBuilder: (context) => <PopupMenuEntry<String>>[
               PopupMenuItem(
                 enabled: false,
