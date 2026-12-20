@@ -379,70 +379,83 @@ class _AccountManagementScreenState
             context,
           ).textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
         ),
-        trailing: Wrap(
-          spacing: 8,
-          children: [
-            Tooltip(
-              message: 'Switch User',
-              child: IconButton(
-                icon: const Icon(Icons.login, size: 20),
-                onPressed: () {
-                  _showSwitchUserDialog(user);
-                },
-                color: AppColors.primary,
-              ),
-            ),
-            // Owner can modify employee passwords and delete employees
-            if (currentUser.isOwner && user.isEmployee) ...[
+        trailing: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Tooltip(
-                message: 'Change Password',
+                message: 'Switch User',
                 child: IconButton(
-                  icon: const Icon(Icons.vpn_key, size: 20),
-                  onPressed: _isLoading
-                      ? null
-                      : () {
-                          _showChangeEmployeePasswordDialog(user);
-                        },
+                  icon: const Icon(Icons.login, size: 20),
+                  onPressed: () {
+                    _showSwitchUserDialog(user);
+                  },
                   color: AppColors.primary,
+                  constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                  padding: EdgeInsets.zero,
                 ),
               ),
-              Tooltip(
-                message: 'Delete Employee',
-                child: IconButton(
-                  icon: const Icon(Icons.delete, size: 20),
-                  onPressed: _isLoading
-                      ? null
-                      : () {
-                          _showDeleteEmployeeDialog(user);
-                        },
-                  color: AppColors.error,
+              // Owner can modify employee passwords and delete employees
+              if (currentUser.isOwner && user.isEmployee) ...[
+                Tooltip(
+                  message: 'Change Password',
+                  child: IconButton(
+                    icon: const Icon(Icons.vpn_key, size: 20),
+                    onPressed: _isLoading
+                        ? null
+                        : () {
+                            _showChangeEmployeePasswordDialog(user);
+                          },
+                    color: AppColors.primary,
+                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    padding: EdgeInsets.zero,
+                  ),
                 ),
-              ),
+                Tooltip(
+                  message: 'Delete Employee',
+                  child: IconButton(
+                    icon: const Icon(Icons.delete, size: 20),
+                    onPressed: _isLoading
+                        ? null
+                        : () {
+                            _showDeleteEmployeeDialog(user);
+                          },
+                    color: AppColors.error,
+                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    padding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
+              // Deactivate/reactivate option
+              if (user.isActive && currentUser.isOwner)
+                Tooltip(
+                  message: 'Deactivate',
+                  child: IconButton(
+                    icon: const Icon(Icons.block, size: 20),
+                    onPressed: () {
+                      _showDeactivateUserDialog(user);
+                    },
+                    color: AppColors.error,
+                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    padding: EdgeInsets.zero,
+                  ),
+                )
+              else if (!user.isActive && currentUser.isOwner)
+                Tooltip(
+                  message: 'Reactivate',
+                  child: IconButton(
+                    icon: const Icon(Icons.check_circle, size: 20),
+                    onPressed: () {
+                      _showReactivateUserDialog(user);
+                    },
+                    color: AppColors.success,
+                    constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                    padding: EdgeInsets.zero,
+                  ),
+                ),
             ],
-            // Deactivate/reactivate option
-            if (user.isActive && currentUser.isOwner)
-              Tooltip(
-                message: 'Deactivate',
-                child: IconButton(
-                  icon: const Icon(Icons.block, size: 20),
-                  onPressed: () {
-                    _showDeactivateUserDialog(user);
-                  },
-                  color: AppColors.error,
-                ),
-              )
-            else if (!user.isActive && currentUser.isOwner)
-              Tooltip(
-                message: 'Reactivate',
-                child: IconButton(
-                  icon: const Icon(Icons.check_circle, size: 20),
-                  onPressed: () {
-                    _showReactivateUserDialog(user);
-                  },
-                  color: AppColors.success,
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );

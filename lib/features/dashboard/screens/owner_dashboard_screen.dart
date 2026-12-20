@@ -12,7 +12,6 @@ import '../../authentication/screens/account_management_screen.dart';
 import '../../../features/reports/screens/reports_screen.dart';
 import '../../../features/settings/screens/settings_screen.dart';
 import '../../../features/sales/screens/sales_history_screen.dart';
-import '../../../features/suppliers/screens/suppliers_list_screen.dart';
 import '../../../features/expenses/screens/expense_list_screen.dart';
 import '../widgets/app_shell.dart';
 
@@ -584,17 +583,6 @@ class OwnerDashboardScreen extends ConsumerWidget {
           context,
           MaterialPageRoute(
             builder: (context) => const SalesHistoryScreen(),
-          ),
-        )
-      ),
-      (
-        Icons.local_shipping_rounded,
-        'Suppliers',
-        'Supplier orders',
-        () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const SuppliersListScreen(),
           ),
         )
       ),
