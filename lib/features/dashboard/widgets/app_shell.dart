@@ -10,6 +10,8 @@ import '../../low_stock_monitoring/screens/low_stock_screen.dart';
 import '../../sales/screens/pos_screen.dart';
 import '../../sales/screens/sales_history_screen.dart';
 import '../../reports/screens/reports_screen.dart';
+import '../../settings/screens/profile_screen.dart';
+import '../../settings/screens/settings_screen.dart';
 
 /// App shell with modern navigation drawer and bottom nav
 class AppShell extends ConsumerStatefulWidget {
@@ -268,14 +270,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                   ],
                 ),
                 onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text('Profile - Coming Soon'),
-                      backgroundColor: AppColors.info,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const ProfileScreen(),
                     ),
                   );
                 },
@@ -289,14 +286,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                   ],
                 ),
                 onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text('Settings - Coming Soon'),
-                      backgroundColor: AppColors.info,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => const SettingsScreen(),
                     ),
                   );
                 },

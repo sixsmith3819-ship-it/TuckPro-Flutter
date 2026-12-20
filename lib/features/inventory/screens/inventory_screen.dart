@@ -5,6 +5,7 @@ import '../../../features/dashboard/widgets/app_shell.dart';
 import '../models/stock_movement_model.dart';
 import '../providers/inventory_provider.dart';
 import 'stock_adjustment_screen.dart';
+import '../../authentication/providers/auth_provider.dart';
 
 /// Inventory management screen
 class InventoryScreen extends ConsumerStatefulWidget {
@@ -20,6 +21,8 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final latestMovementsAsync = ref.watch(latestMovementsProvider);
     final statsAsync = ref.watch(movementStatsProvider);
     final validationAsync = ref.watch(inventoryValidationProvider);
+    final currentUser = ref.watch(currentUserProvider);
+    final isOwner = currentUser?.isOwner ?? false;
 
     return AppShell(
       selectedIndex: 2,
@@ -58,14 +61,16 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       ),
                     ],
                   ),
-                  ElevatedButton.icon(
-                    onPressed: () => _showAdjustmentMenu(context),
-                    icon: const Icon(Icons.edit),
-                    label: const Text('Adjust Stock'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.warning,
+                  // Only show Adjust Stock button for owner
+                  if (isOwner)
+                    ElevatedButton.icon(
+                      onPressed: () => _showAdjustmentMenu(context),
+                      icon: const Icon(Icons.edit),
+                      label: const Text('Adjust Stock'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.warning,
+                      ),
                     ),
-                  ),
                 ],
               ),
               const SizedBox(height: 20),
