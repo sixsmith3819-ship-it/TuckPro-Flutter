@@ -4,6 +4,7 @@ import '../../../app/theme/colors.dart';
 import '../../../features/products/providers/product_provider.dart';
 import '../../../features/authentication/providers/auth_provider.dart';
 import '../../../features/sales/providers/sale_provider.dart';
+import '../../../features/low_stock_monitoring/providers/low_stock_alert_provider.dart';
 import '../../../features/products/screens/products_list_screen.dart';
 import '../../../features/products/screens/product_form_screen.dart';
 import '../../../features/products/screens/categories_list_screen.dart';
@@ -22,6 +23,9 @@ class OwnerDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Sync low stock alerts whenever products change
+    ref.watch(lowStockAlertSyncProvider);
+
     // Watch providers for real-time data
     final productCountAsync = ref.watch(productCountProvider);
     final employeesAsync = ref.watch(allEmployeesProvider);
@@ -46,6 +50,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 // Header with refresh button
                 Row(
@@ -148,6 +153,7 @@ class OwnerDashboardScreen extends ConsumerWidget {
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           'Business Metrics',
@@ -265,6 +271,67 @@ class OwnerDashboardScreen extends ConsumerWidget {
                   'USD —',
                   Icons.attach_money_rounded,
                   AppColors.warning,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        // Third row - Gross Profit and Net Profit
+        Row(
+          children: [
+            Expanded(
+              child: todaySales.when(
+                data: (stats) => _buildModernMetricCard(
+                  context,
+                  'Gross Profit Today',
+                  'USD ${(stats['grossProfit'] as double? ?? 0.0).toStringAsFixed(2)}',
+                  Icons.trending_up_rounded,
+                  AppColors.success,
+                ),
+                loading: () => _buildModernMetricCard(
+                  context,
+                  'Gross Profit Today',
+                  'USD ...',
+                  Icons.trending_up_rounded,
+                  AppColors.success,
+                ),
+                error: (_, __) => _buildModernMetricCard(
+                  context,
+                  'Gross Profit Today',
+                  'USD —',
+                  Icons.trending_up_rounded,
+                  AppColors.success,
+                ),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: todaySales.when(
+                data: (stats) {
+                  final netProfit = (stats['netProfit'] as double? ?? 0.0);
+                  final netProfitColor = netProfit >= 0 ? AppColors.success : Colors.red;
+                  return _buildModernMetricCard(
+                    context,
+                    'Net Profit Today',
+                    'USD ${netProfit.toStringAsFixed(2)}',
+                    Icons.account_balance_rounded,
+                    netProfitColor,
+                  );
+                },
+                loading: () => _buildModernMetricCard(
+                  context,
+                  'Net Profit Today',
+                  'USD ...',
+                  Icons.account_balance_rounded,
+                  AppColors.info,
+                ),
+                error: (_, __) => _buildModernMetricCard(
+                  context,
+                  'Net Profit Today',
+                  'USD —',
+                  Icons.account_balance_rounded,
+                  AppColors.info,
                 ),
               ),
             ),

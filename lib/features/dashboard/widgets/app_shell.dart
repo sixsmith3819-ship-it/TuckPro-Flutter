@@ -37,7 +37,25 @@ class _AppShellState extends ConsumerState<AppShell> {
     _selectedIndex = widget.selectedIndex;
   }
 
+  @override
+  void didUpdateWidget(AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Reset selectedIndex if it changes from outside
+    if (oldWidget.selectedIndex != widget.selectedIndex) {
+      _selectedIndex = widget.selectedIndex;
+    }
+  }
+
   void _onItemTapped(int index) {
+    final currentUser = ref.watch(currentUserProvider);
+    final isOwner = currentUser?.isOwner ?? false;
+    
+    // Validate index is within range
+    final maxIndex = isOwner ? 6 : 2;
+    if (index < 0 || index > maxIndex) {
+      return;
+    }
+    
     setState(() {
       _selectedIndex = index;
     });
@@ -687,27 +705,49 @@ class _AppShellState extends ConsumerState<AppShell> {
             ),
           ];
 
+    // Ensure currentIndex is within valid range
+    int currentIndex = _selectedIndex;
+    if (currentIndex < 0 || currentIndex >= items.length) {
+      currentIndex = 0;
+    }
+
     return Container(
       decoration: BoxDecoration(
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 16,
-            offset: const Offset(0, -4),
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 20,
+            offset: const Offset(0, -6),
           ),
         ],
       ),
-      child: BottomNavigationBar(
-        items: items,
-        currentIndex: _selectedIndex,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: AppColors.white,
-        selectedItemColor: AppColors.primary,
-        unselectedItemColor: AppColors.textSecondary.withValues(alpha: 0.5),
-        selectedFontSize: 12,
-        unselectedFontSize: 12,
-        onTap: _onItemTapped,
-        elevation: 0,
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          splashColor: AppColors.primary.withValues(alpha: 0.1),
+          highlightColor: AppColors.primary.withValues(alpha: 0.08),
+        ),
+        child: BottomNavigationBar(
+          items: items,
+          currentIndex: currentIndex,
+          type: BottomNavigationBarType.fixed,
+          backgroundColor: AppColors.white,
+          selectedItemColor: AppColors.primary,
+          selectedIconTheme: IconThemeData(
+            color: AppColors.primary,
+            size: 28,
+          ),
+          unselectedItemColor: AppColors.textSecondary.withValues(alpha: 0.6),
+          unselectedIconTheme: IconThemeData(
+            color: AppColors.textSecondary.withValues(alpha: 0.6),
+            size: 24,
+          ),
+          selectedFontSize: 13,
+          unselectedFontSize: 11,
+          onTap: _onItemTapped,
+          elevation: 0,
+          mouseCursor: SystemMouseCursors.click,
+          enableFeedback: true,
+        ),
       ),
     );
   }

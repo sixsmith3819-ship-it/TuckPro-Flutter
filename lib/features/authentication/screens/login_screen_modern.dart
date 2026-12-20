@@ -450,6 +450,13 @@ class _ModernLoginScreenState extends ConsumerState<ModernLoginScreen> with Tick
   }
 
   Widget _buildUserSelector(BuildContext context) {
+    User? selectedUser;
+    try {
+      selectedUser = _activeUsers.firstWhere((u) => u.id == _selectedUserId);
+    } catch (e) {
+      selectedUser = null;
+    }
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -462,26 +469,173 @@ class _ModernLoginScreenState extends ConsumerState<ModernLoginScreen> with Tick
               ),
         ),
         const SizedBox(height: 10),
-        Container(
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.gray300, width: 1.5),
-            borderRadius: BorderRadius.circular(14),
-            color: AppColors.white,
+        GestureDetector(
+          onTap: () => _showAccountSelectionModal(context),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              border: Border.all(color: AppColors.gray300, width: 1.5),
+              borderRadius: BorderRadius.circular(14),
+              color: AppColors.white,
+            ),
+            child: Row(
+              children: [
+                if (selectedUser != null) ...[
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          AppColors.primary,
+                          AppColors.success,
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Center(
+                      child: Text(
+                        selectedUser.name[0].toUpperCase(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          selectedUser.name,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          selectedUser.getRoleString(),
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else ...[
+                  Expanded(
+                    child: Text(
+                      'Select a user',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                    ),
+                  ),
+                ],
+                Icon(
+                  Icons.arrow_drop_down_rounded,
+                  color: AppColors.textSecondary,
+                  size: 24,
+                ),
+              ],
+            ),
           ),
-          child: DropdownButton<String>(
-            isExpanded: true,
-            value: _selectedUserId,
-            hint: const Text('Select a user'),
-            underline: const SizedBox(),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            items: _activeUsers
-                .map((user) => DropdownMenuItem(
-                      value: user.id,
+        ),
+      ],
+    );
+  }
+
+  void _showAccountSelectionModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      backgroundColor: AppColors.white,
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        minChildSize: 0.4,
+        maxChildSize: 0.9,
+        expand: false,
+        builder: (context, scrollController) => Column(
+          children: [
+            // Handle bar
+            Container(
+              margin: const EdgeInsets.only(top: 12),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.gray300,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Select Your Account',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                  ),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textSecondary,
+                      size: 24,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                controller: scrollController,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: _activeUsers.length,
+                itemBuilder: (context, index) {
+                  final user = _activeUsers[index];
+                  final isSelected = user.id == _selectedUserId;
+                  
+                  return GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _selectedUserId = user.id;
+                        _pin = '';
+                        _errorMessage = null;
+                      });
+                      Navigator.pop(context);
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: isSelected ? AppColors.primary : AppColors.gray300,
+                          width: isSelected ? 2 : 1.5,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        color: isSelected
+                            ? AppColors.primary.withValues(alpha: 0.08)
+                            : AppColors.white,
+                      ),
                       child: Row(
                         children: [
                           Container(
-                            width: 36,
-                            height: 36,
+                            width: 48,
+                            height: 48,
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
@@ -489,7 +643,7 @@ class _ModernLoginScreenState extends ConsumerState<ModernLoginScreen> with Tick
                                   AppColors.success,
                                 ],
                               ),
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(10),
                             ),
                             child: Center(
                               child: Text(
@@ -497,45 +651,73 @@ class _ModernLoginScreenState extends ConsumerState<ModernLoginScreen> with Tick
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 16,
+                                  fontSize: 18,
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 16),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   user.name,
-                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                        fontWeight: FontWeight.w600,
+                                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textPrimary,
                                       ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                Text(
-                                  user.getRoleString(),
-                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                        color: AppColors.textSecondary,
-                                      ),
+                                const SizedBox(height: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : AppColors.gray100,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    user.getRoleString(),
+                                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                          color: isSelected
+                                              ? Colors.white
+                                              : AppColors.textSecondary,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                  ),
                                 ),
                               ],
                             ),
                           ),
+                          if (isSelected)
+                            Icon(
+                              Icons.check_circle_rounded,
+                              color: AppColors.primary,
+                              size: 24,
+                            )
+                          else
+                            Icon(
+                              Icons.radio_button_unchecked,
+                              color: AppColors.gray300,
+                              size: 24,
+                            ),
                         ],
                       ),
-                    ))
-                .toList(),
-            onChanged: (value) {
-              setState(() {
-                _selectedUserId = value;
-                _pin = '';
-                _errorMessage = null;
-              });
-            },
-          ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
         ),
-      ],
+      ),
     );
   }
 

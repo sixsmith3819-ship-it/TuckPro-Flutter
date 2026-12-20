@@ -48,6 +48,9 @@ class _LowStockScreenState extends ConsumerState<LowStockScreen> {
       ref.read(alertLevelFilterProvider.notifier).state = _selectedLevel;
     });
 
+    // Sync low stock alerts whenever products change
+    ref.watch(lowStockAlertSyncProvider);
+
     final statsAsyncValue = ref.watch(alertStatsProvider);
     final alertsAsyncValue = ref.watch(filteredAlertsProvider);
 

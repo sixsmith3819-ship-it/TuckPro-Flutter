@@ -27,6 +27,7 @@ class ProductRepository extends BaseRepository<Product> {
     required double costPrice,
     required double minStockLevel,
     required double quantity,
+    String? imagePath,
   }) async {
     try {
       AppLogger.info('Creating new product: $name with quantity: $quantity');
@@ -58,6 +59,7 @@ class ProductRepository extends BaseRepository<Product> {
         costPrice: costPrice,
         minStockLevel: minStockLevel,
         quantity: quantity,
+        imagePath: imagePath,
       );
 
       final id = await super.create(product);
@@ -78,6 +80,7 @@ class ProductRepository extends BaseRepository<Product> {
     required double costPrice,
     required double minStockLevel,
     required double quantity,
+    String? imagePath,
   }) async {
     try {
       AppLogger.info('Updating product: $productId');
@@ -113,6 +116,7 @@ class ProductRepository extends BaseRepository<Product> {
         costPrice: costPrice,
         minStockLevel: minStockLevel,
         quantity: quantity,
+        imagePath: imagePath,
         updatedAt: DateTime.now(),
       );
 

@@ -214,26 +214,57 @@ class SaleRepository {
     return (rows.first['total'] as num?)?.toDouble() ?? 0.0;
   }
 
-  /// Today's stats: {count, revenue}
+  /// Today's stats: {count, revenue, grossProfit, totalExpenses, netProfit}
+  /// Uses SQLite strftime for reliable date filtering
   Future<Map<String, dynamic>> getTodayStats() async {
     final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day);
-    final end = start.add(const Duration(days: 1));
+    // Get today's date in YYYY-MM-DD format
+    final todayDate = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 
+    // Count sales for today using strftime
     final count = await _service.rawQuery(
       'SELECT COUNT(*) as c FROM ${DatabaseConstants.tableSales} '
-      'WHERE created_at >= ? AND created_at < ?',
-      [start.toIso8601String(), end.toIso8601String()],
+      'WHERE strftime(\'%Y-%m-%d\', created_at) = ?',
+      [todayDate],
     );
+
+    // Revenue for today using strftime
     final revenue = await _service.rawQuery(
       'SELECT SUM(total_amount) as total FROM ${DatabaseConstants.tableSales} '
-      'WHERE created_at >= ? AND created_at < ?',
-      [start.toIso8601String(), end.toIso8601String()],
+      'WHERE strftime(\'%Y-%m-%d\', created_at) = ?',
+      [todayDate],
     );
+
+    // Calculate COGS (Cost of Goods Sold) for today using strftime
+    final cogs = await _service.rawQuery(
+      'SELECT SUM(si.quantity * si.cost_price_at_sale) as total '
+      'FROM ${DatabaseConstants.tableSaleItems} si '
+      'JOIN ${DatabaseConstants.tableSales} s ON si.sale_id = s.id '
+      'WHERE strftime(\'%Y-%m-%d\', s.created_at) = ?',
+      [todayDate],
+    );
+
+    // Calculate total expenses for today using strftime
+    final expenses = await _service.rawQuery(
+      'SELECT SUM(amount) as total FROM ${DatabaseConstants.tableExpenses} '
+      'WHERE strftime(\'%Y-%m-%d\', expense_date) = ?',
+      [todayDate],
+    );
+
+    final totalRevenue = (revenue.first['total'] as num?)?.toDouble() ?? 0.0;
+    final totalCogs = (cogs.first['total'] as num?)?.toDouble() ?? 0.0;
+    final totalExpenses = (expenses.first['total'] as num?)?.toDouble() ?? 0.0;
+    final grossProfit = totalRevenue - totalCogs;
+    final netProfit = grossProfit - totalExpenses;
+
+    AppLogger.info('Today stats (${DateTime.now().toString()}): revenue=$totalRevenue, cogs=$totalCogs, expenses=$totalExpenses, grossProfit=$grossProfit, netProfit=$netProfit');
 
     return {
       'count': (count.first['c'] as int?) ?? 0,
-      'revenue': (revenue.first['total'] as num?)?.toDouble() ?? 0.0,
+      'revenue': totalRevenue,
+      'grossProfit': grossProfit,
+      'totalExpenses': totalExpenses,
+      'netProfit': netProfit,
     };
   }
 

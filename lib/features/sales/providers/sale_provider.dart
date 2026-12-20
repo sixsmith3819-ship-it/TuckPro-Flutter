@@ -10,8 +10,8 @@ import '../repositories/sale_repository.dart';
 // ==============================================================================
 
 final saleRepositoryProvider = FutureProvider<SaleRepository>((ref) async {
-  await DatabaseService().database;
-  return SaleRepository(DatabaseService());
+  await DatabaseService.instance.database;
+  return SaleRepository(DatabaseService.instance);
 });
 
 // ==============================================================================

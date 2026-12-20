@@ -194,36 +194,35 @@ class _SplashLoadingScreenState extends State<_SplashLoadingScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Center(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Animated logo with glow effect
-                _buildAnimatedLogoWithGlow(),
-                const SizedBox(height: 48),
+      body: SizedBox.expand(
+        child: Center(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Animated logo with glow effect
+                  _buildAnimatedLogoWithGlow(),
+                  const SizedBox(height: 20),
 
-                // App name with animation
-                _buildAppNameAnimation(),
-                const SizedBox(height: 12),
+                  // App name with animation
+                  _buildAppNameAnimation(),
+                  const SizedBox(height: 8),
 
-                // Tagline with gradient
-                _buildTagline(),
-                const SizedBox(height: 72),
+                  // Tagline with gradient
+                  _buildTagline(),
+                  const SizedBox(height: 32),
 
-                // Animated progress indicator
-                _buildAdvancedProgress(),
-                const SizedBox(height: 24),
+                  // Animated progress indicator
+                  _buildAdvancedProgress(),
+                  const SizedBox(height: 16),
 
-                // Loading text with animation
-                _buildLoadingText(),
-                const SizedBox(height: 72),
-
-                // Footer info
-                _buildFooterInfo(context),
-              ],
+                  // Loading text with animation
+                  _buildLoadingText(),
+                ],
+              ),
             ),
           ),
         ),
@@ -344,66 +343,61 @@ class _SplashLoadingScreenState extends State<_SplashLoadingScreen>
   }
 
   Widget _buildAdvancedProgress() {
-    return Column(
-      children: [
-        // Circular progress with rotating segments
-        SizedBox(
-          width: 80,
-          height: 80,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Background circle
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.gray100,
-                ),
-              ),
-              // Animated progress ring
-              RotationTransition(
-                turns: _progressController,
-                child: CustomPaint(
-                  size: const Size(80, 80),
-                  painter: CircularProgressPainter(
-                    colors: [
-                      AppColors.primary,
-                      AppColors.success,
-                      AppColors.info,
-                    ],
-                  ),
-                ),
-              ),
-              // Center dot
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.1),
-                      blurRadius: 10,
-                    ),
-                  ],
-                ),
-                child: Center(
-                  child: Text(
-                    '${(_progressController.value * 100).toInt()}%',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
-                ),
-              ),
-            ],
+    return SizedBox(
+      width: 100,
+      height: 100,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Background circle
+          Container(
+            width: 80,
+            height: 80,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.gray100,
+            ),
           ),
-        ),
-      ],
+          // Animated progress ring
+          RotationTransition(
+            turns: _progressController,
+            child: CustomPaint(
+              size: const Size(80, 80),
+              painter: CircularProgressPainter(
+                colors: [
+                  AppColors.primary,
+                  AppColors.success,
+                  AppColors.info,
+                ],
+              ),
+            ),
+          ),
+          // Center dot
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  blurRadius: 10,
+                ),
+              ],
+            ),
+            child: Center(
+              child: Text(
+                '${(_progressController.value * 100).toInt()}%',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -419,53 +413,6 @@ class _SplashLoadingScreenState extends State<_SplashLoadingScreen>
               fontWeight: FontWeight.w600,
               letterSpacing: 0.3,
             ),
-      ),
-    );
-  }
-
-  Widget _buildFooterInfo(BuildContext context) {
-    return FadeTransition(
-      opacity: Tween<double>(begin: 0, end: 1).animate(
-        CurvedAnimation(
-          parent: _textController,
-          curve: const Interval(0.4, 1.0, curve: Curves.easeInOut),
-        ),
-      ),
-      child: Column(
-        children: [
-          Container(
-            height: 1.5,
-            width: 60,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.primary.withValues(alpha: 0),
-                  AppColors.primary,
-                  AppColors.primary.withValues(alpha: 0),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.shield_outlined,
-                size: 14,
-                color: AppColors.textSecondary,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Secure & Reliable • v${AppConstants.appVersion}',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w500,
-                    ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

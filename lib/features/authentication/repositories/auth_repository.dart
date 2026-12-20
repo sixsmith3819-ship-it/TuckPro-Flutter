@@ -402,9 +402,10 @@ class AuthRepository extends BaseRepository<User> {
 
   /// Delete employee account (hard delete - owner only)
   /// Permanently removes an employee's account and all associated data
+  /// Also removes all related records (sales, purchases, stock movements, expenses, etc.)
   Future<void> deleteEmployee(String employeeId) async {
     try {
-      AppLogger.authentication('Deleting employee: $employeeId');
+      AppLogger.authentication('Deleting employee and associated data: $employeeId');
 
       final employee = await read(employeeId);
       if (employee == null) {
@@ -415,12 +416,180 @@ class AuthRepository extends BaseRepository<User> {
         throw ValidationException('Can only delete employee accounts');
       }
 
-      // Hard delete the employee
-      await delete(employeeId);
+      // Start a transaction to ensure all-or-nothing deletion
+      await db.transaction<void>((txn) async {
+        // 1. Delete related sales reversals (references sales)
+        await txn.delete(
+          DatabaseConstants.tableSaleReversals,
+          where: '${DatabaseConstants.columnSaleReversalsSaleId} IN ('
+            'SELECT ${DatabaseConstants.columnId} FROM ${DatabaseConstants.tableSales} '
+            'WHERE ${DatabaseConstants.columnSalesUserId} = ?)',
+          whereArgs: [employeeId],
+        );
 
-      AppLogger.authentication('Employee permanently deleted: $employeeId');
+        // 2. Delete related sale items (references sales)
+        await txn.delete(
+          DatabaseConstants.tableSaleItems,
+          where: '${DatabaseConstants.columnSaleItemsSalesId} IN ('
+            'SELECT ${DatabaseConstants.columnId} FROM ${DatabaseConstants.tableSales} '
+            'WHERE ${DatabaseConstants.columnSalesUserId} = ?)',
+          whereArgs: [employeeId],
+        );
+
+        // 3. Delete sales
+        await txn.delete(
+          DatabaseConstants.tableSales,
+          where: '${DatabaseConstants.columnSalesUserId} = ?',
+          whereArgs: [employeeId],
+        );
+
+        // 4. Delete related purchase items (references purchases)
+        await txn.delete(
+          DatabaseConstants.tablePurchaseItems,
+          where: 'purchase_id IN ('
+            'SELECT ${DatabaseConstants.columnId} FROM ${DatabaseConstants.tablePurchases} '
+            'WHERE ${DatabaseConstants.columnPurchasesUserId} = ?)',
+          whereArgs: [employeeId],
+        );
+
+        // 5. Delete purchases
+        await txn.delete(
+          DatabaseConstants.tablePurchases,
+          where: '${DatabaseConstants.columnPurchasesUserId} = ?',
+          whereArgs: [employeeId],
+        );
+
+        // 6. Delete stock movements
+        await txn.delete(
+          DatabaseConstants.tableStockMovements,
+          where: '${DatabaseConstants.columnStockMovementsUserId} = ?',
+          whereArgs: [employeeId],
+        );
+
+        // 7. Delete audit logs
+        await txn.delete(
+          DatabaseConstants.tableAuditLogs,
+          where: '${DatabaseConstants.columnAuditLogsUserId} = ?',
+          whereArgs: [employeeId],
+        );
+
+        // 8. Delete shifts
+        await txn.delete(
+          DatabaseConstants.tableShifts,
+          where: '${DatabaseConstants.columnShiftsUserId} = ?',
+          whereArgs: [employeeId],
+        );
+
+        // 9. Finally, delete the employee user
+        await txn.delete(
+          DatabaseConstants.tableUsers,
+          where: '${DatabaseConstants.columnId} = ?',
+          whereArgs: [employeeId],
+        );
+
+        AppLogger.authentication('Employee and all associated data deleted: $employeeId');
+      });
     } catch (e, stackTrace) {
       AppLogger.error('Failed to delete employee', e, stackTrace);
+      rethrow;
+    }
+  }
+
+  /// Delete user account (any user - hard delete)
+  /// Permanently removes a user's account and all associated data
+  /// Also removes all related records (sales, purchases, stock movements, expenses, etc.)
+  /// Can be used for owner self-deletion or admin deletion
+  Future<void> deleteUser(String userId) async {
+    try {
+      AppLogger.authentication('Deleting user account and associated data: $userId');
+
+      final user = await read(userId);
+      if (user == null) {
+        throw UserNotFoundException('User not found');
+      }
+
+      // Start a transaction to ensure all-or-nothing deletion
+      await db.transaction<void>((txn) async {
+        // 1. Delete related sales reversals (references sales)
+        await txn.delete(
+          DatabaseConstants.tableSaleReversals,
+          where: '${DatabaseConstants.columnSaleReversalsSaleId} IN ('
+            'SELECT ${DatabaseConstants.columnId} FROM ${DatabaseConstants.tableSales} '
+            'WHERE ${DatabaseConstants.columnSalesUserId} = ?)',
+          whereArgs: [userId],
+        );
+
+        // 2. Delete related sale items (references sales)
+        await txn.delete(
+          DatabaseConstants.tableSaleItems,
+          where: '${DatabaseConstants.columnSaleItemsSalesId} IN ('
+            'SELECT ${DatabaseConstants.columnId} FROM ${DatabaseConstants.tableSales} '
+            'WHERE ${DatabaseConstants.columnSalesUserId} = ?)',
+          whereArgs: [userId],
+        );
+
+        // 3. Delete sales
+        await txn.delete(
+          DatabaseConstants.tableSales,
+          where: '${DatabaseConstants.columnSalesUserId} = ?',
+          whereArgs: [userId],
+        );
+
+        // 4. Delete related purchase items (references purchases)
+        await txn.delete(
+          DatabaseConstants.tablePurchaseItems,
+          where: 'purchase_id IN ('
+            'SELECT ${DatabaseConstants.columnId} FROM ${DatabaseConstants.tablePurchases} '
+            'WHERE ${DatabaseConstants.columnPurchasesUserId} = ?)',
+          whereArgs: [userId],
+        );
+
+        // 5. Delete purchases
+        await txn.delete(
+          DatabaseConstants.tablePurchases,
+          where: '${DatabaseConstants.columnPurchasesUserId} = ?',
+          whereArgs: [userId],
+        );
+
+        // 6. Delete stock movements
+        await txn.delete(
+          DatabaseConstants.tableStockMovements,
+          where: '${DatabaseConstants.columnStockMovementsUserId} = ?',
+          whereArgs: [userId],
+        );
+
+        // 7. Delete audit logs
+        await txn.delete(
+          DatabaseConstants.tableAuditLogs,
+          where: '${DatabaseConstants.columnAuditLogsUserId} = ?',
+          whereArgs: [userId],
+        );
+
+        // 8. Delete shifts
+        await txn.delete(
+          DatabaseConstants.tableShifts,
+          where: '${DatabaseConstants.columnShiftsUserId} = ?',
+          whereArgs: [userId],
+        );
+
+        // 9. Delete expenses
+        await txn.delete(
+          DatabaseConstants.tableExpenses,
+          where: '${DatabaseConstants.columnExpensesUserId} = ?',
+          whereArgs: [userId],
+        );
+
+        // 10. Finally, delete the user
+        await txn.delete(
+          DatabaseConstants.tableUsers,
+          where: '${DatabaseConstants.columnId} = ?',
+          whereArgs: [userId],
+        );
+
+        AppLogger.authentication('User account and all associated data deleted: $userId');
+      });
+    } catch (e, stackTrace) {
+      AppLogger.error('Failed to delete user account', e, stackTrace);
       rethrow;
     }
   }

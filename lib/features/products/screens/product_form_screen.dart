@@ -386,7 +386,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               ),
               const SizedBox(height: 16),
 
-              _buildPriceField(
+              _buildQuantityField(
                 context,
                 'Minimum Stock Level',
                 _minStockController,
@@ -394,7 +394,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               ),
               const SizedBox(height: 16),
 
-              _buildPriceField(
+              _buildQuantityField(
                 context,
                 'Initial Quantity',
                 _quantityController,
@@ -562,6 +562,48 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           decoration: InputDecoration(
             hintText: '0.00',
             prefixIcon: Icon(Icons.attach_money, color: color),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(
+                color: color,
+                width: 2,
+              ),
+            ),
+            filled: true,
+            fillColor: AppColors.gray50,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQuantityField(
+    BuildContext context,
+    String label,
+    TextEditingController controller,
+    Color color,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: color,
+                fontWeight: FontWeight.w500,
+              ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: controller,
+          enabled: !_isLoading,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(
+            hintText: '0',
+            prefixIcon: Icon(Icons.inventory_2, color: color),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
             ),

@@ -225,6 +225,22 @@ class _AccountManagementScreenState
             ),
           ],
         ),
+        if (currentUser.isOwner) ...[
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            onPressed: () {
+              _showDeleteAccountDialog(currentUser);
+            },
+            icon: const Icon(Icons.delete_forever),
+            label: const Text('Delete My Account'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red.shade700,
+              foregroundColor: AppColors.white,
+              minimumSize: const Size(double.infinity, 44),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -1123,6 +1139,86 @@ class _AccountManagementScreenState
         ],
       ),
     );
+  }
+
+  /// Show delete account confirmation dialog (Owner only)
+  void _showDeleteAccountDialog(User currentUser) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Account'),
+        content: RichText(
+          text: TextSpan(
+            style: Theme.of(context).textTheme.bodyMedium,
+            children: [
+              const TextSpan(
+                text: 'Are you sure you want to permanently delete your account? ',
+              ),
+              TextSpan(
+                text: 'This action cannot be undone',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.red,
+                ),
+              ),
+              const TextSpan(
+                text: ' and will remove all your data, products, sales history, and employees from the system.',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.of(context).pop();
+              await _deleteOwnAccount(currentUser);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red.shade700,
+            ),
+            child: const Text('Delete My Account'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Delete owner's own account
+  Future<void> _deleteOwnAccount(User currentUser) async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Delete the owner account
+      await _authRepository.deleteUser(currentUser.id);
+      _clearError();
+
+      if (mounted) {
+        // Logout and redirect to login
+        final authNotifier = ref.read(authStateProvider.notifier);
+        await authNotifier.logout();
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Account deleted successfully'),
+              backgroundColor: AppColors.success,
+            ),
+          );
+          Navigator.of(context).pushReplacementNamed('/login');
+        }
+      }
+    } catch (e) {
+      _showError('Failed to delete account: ${e.toString()}');
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   /// Format date string

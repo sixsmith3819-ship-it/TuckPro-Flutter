@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tuckpro_app/core/database/database_service.dart';
 import '../../products/providers/product_provider.dart';
+import '../../products/models/product_model.dart';
 import '../models/low_stock_alert_model.dart';
 import '../models/stock_status_model.dart';
 import '../repositories/low_stock_alert_repository.dart';
@@ -97,29 +98,24 @@ final lowStockCountProvider = FutureProvider<int>((ref) async {
 });
 
 /// Get all alert statistics
-/// This provider watches product changes and recalculates stats when products change
+/// Fetches stats directly from database, independent of product changes
 final alertStatsProvider = FutureProvider<Map<String, int>>((ref) async {
-  // Watch product changes to trigger recalculation when products are modified
+  final repository = ref.watch(lowStockAlertRepositoryProvider);
+  return repository.getAlertStats();
+});
+
+/// Initialize and sync low stock alerts whenever products change
+/// This creates/updates alerts for products that need them
+final lowStockAlertSyncProvider = FutureProvider<void>((ref) async {
+  final repository = ref.watch(lowStockAlertRepositoryProvider);
   final productsAsync = ref.watch(allProductsProvider);
 
-  // Only proceed to fetch stats if products are loaded (or if it's an error/loading state)
-  // The key is that any change to products will invalidate this provider
-  if (productsAsync is AsyncData) {
-    // Products loaded successfully, fetch fresh stats from repository
-    final repository = ref.watch(lowStockAlertRepositoryProvider);
-    return repository.getAlertStats();
-  } else if (productsAsync is AsyncError) {
-    // If products failed to load, still attempt to get stats from database
-    final repository = ref.watch(lowStockAlertRepositoryProvider);
-    return repository.getAlertStats();
-  } else {
-    // Products still loading, return empty stats
-    return {
-      'total_active': 0,
-      'critical_count': 0,
-      'low_stock_count': 0,
-      'out_of_stock_count': 0,
-    };
+  // When products change, sync alerts for all products
+  if (productsAsync is AsyncData<List<Product>>) {
+    final products = productsAsync.value;
+    for (final product in products) {
+      await repository.createAlertIfNeeded(product);
+    }
   }
 });
 
@@ -197,6 +193,7 @@ extension LowStockAlertRefresh on WidgetRef {
     invalidate(allLowStockAlertsProvider);
     invalidate(activeLowStockAlertsProvider);
     invalidate(alertStatsProvider);
+    invalidate(lowStockAlertSyncProvider);
   }
 
   void refreshAlert(String alertId) {
@@ -213,5 +210,6 @@ extension LowStockAlertRefresh on WidgetRef {
     invalidate(outOfStockCountProvider);
     invalidate(lowStockCountProvider);
     invalidate(alertStatsProvider);
+    invalidate(lowStockAlertSyncProvider);
   }
 }

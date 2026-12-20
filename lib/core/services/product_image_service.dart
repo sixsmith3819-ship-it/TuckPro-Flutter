@@ -25,10 +25,9 @@ class ProductImageService {
   /// Returns the relative path to the saved image, or null if compression failed
   static Future<String?> compressAndSaveImage({
     required File imageFile,
-    required String productId,
   }) async {
     try {
-      AppLogger.info('[ProductImageService] Compressing image for product: $productId');
+      AppLogger.info('[ProductImageService] Compressing image');
 
       // Read the original image
       final imageBytes = await imageFile.readAsBytes();
@@ -62,10 +61,10 @@ class ProductImageService {
           return null;
         }
         // Use further compressed version
-        return await _saveCompressedImage(furtherCompressed, productId);
+        return await _saveCompressedImage(furtherCompressed);
       }
 
-      return await _saveCompressedImage(compressedBytes, productId);
+      return await _saveCompressedImage(compressedBytes);
     } catch (e) {
       AppLogger.error('[ProductImageService] Error compressing image', e);
       return null;
@@ -75,11 +74,10 @@ class ProductImageService {
   /// Save compressed image bytes and return the relative path
   static Future<String?> _saveCompressedImage(
     List<int> imageBytes,
-    String productId,
   ) async {
     try {
       final imagesDir = await _getProductImagesDirectory();
-      final filename = '${productId}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final filename = 'product_${DateTime.now().millisecondsSinceEpoch}.jpg';
       final file = File('${imagesDir.path}/$filename');
 
       await file.writeAsBytes(imageBytes);

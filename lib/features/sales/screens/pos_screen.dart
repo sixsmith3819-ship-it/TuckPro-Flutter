@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:io';
 import '../../authentication/providers/auth_provider.dart';
 import '../../products/models/category_model.dart';
 import '../../products/models/product_model.dart';
@@ -8,6 +9,7 @@ import '../models/sale_model.dart';
 import '../providers/sale_provider.dart';
 import '../repositories/sale_repository.dart' show SaleRepository;
 import '../../../core/exceptions/app_exceptions.dart' as app_ex;
+import '../../../core/services/product_image_service.dart';
 
 /// Point of Sale screen: search products, browse categories,
 /// build a cart and complete a sale.
@@ -343,45 +345,92 @@ class _ProductTile extends ConsumerWidget {
             },
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(10),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                out ? Icons.block : Icons.inventory_2,
-                size: 40,
-                color: out
-                    ? Colors.grey
-                    : Theme.of(context).colorScheme.primary,
+              // Product image or placeholder icon
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  color: Colors.grey.shade200,
+                ),
+                child: product.imagePath != null && product.imagePath!.isNotEmpty
+                    ? FutureBuilder<String?>(
+                        future: ProductImageService.getFullImagePath(product.imagePath),
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState == ConnectionState.waiting) {
+                            return _buildPlaceholderIcon(out, context);
+                          }
+                          if (snapshot.hasData && snapshot.data != null) {
+                            return ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.file(
+                                File(snapshot.data!),
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return _buildPlaceholderIcon(out, context);
+                                },
+                              ),
+                            );
+                          }
+                          return _buildPlaceholderIcon(out, context);
+                        },
+                      )
+                    : _buildPlaceholderIcon(out, context),
               ),
-              const SizedBox(height: 8),
-              Text(
-                product.name,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall,
+              const SizedBox(height: 6),
+              Flexible(
+                child: Text(
+                  product.name,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
               Text(
-                '${product.sellingPrice.toStringAsFixed(2)}',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
+                '\$${product.sellingPrice.toStringAsFixed(2)}',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green,
+                ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                out
-                    ? 'Out of stock'
-                    : 'In stock: ${product.quantity.toStringAsFixed(0)}',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: out ? Colors.red : Colors.green,
-                    ),
+              const SizedBox(height: 3),
+              Flexible(
+                child: Text(
+                  out
+                      ? 'Out of stock'
+                      : 'In: ${product.quantity.toStringAsFixed(0)}',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: out ? Colors.red : Colors.green,
+                        fontSize: 11,
+                      ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildPlaceholderIcon(bool isOutOfStock, BuildContext context) {
+    return Center(
+      child: Icon(
+        isOutOfStock ? Icons.block : Icons.inventory_2,
+        size: 40,
+        color: isOutOfStock
+            ? Colors.grey
+            : Theme.of(context).colorScheme.primary,
       ),
     );
   }

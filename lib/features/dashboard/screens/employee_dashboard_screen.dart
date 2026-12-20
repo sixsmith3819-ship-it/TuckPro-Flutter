@@ -4,7 +4,6 @@ import '../../../app/theme/colors.dart';
 import '../widgets/app_shell.dart';
 import '../../sales/screens/pos_screen.dart';
 import '../../sales/screens/sales_history_screen.dart';
-import '../../sales/screens/cash_drawer_screen.dart';
 import '../../sales/providers/sale_provider.dart';
 import '../../inventory/screens/inventory_screen.dart';
 
@@ -19,7 +18,27 @@ class EmployeeDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _EmployeeDashboardScreenState
-    extends ConsumerState<EmployeeDashboardScreen> {
+    extends ConsumerState<EmployeeDashboardScreen> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Refresh stats when app comes to foreground
+      ref.invalidate(todaySalesStatsProvider);
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     // Watch sales stats provider
@@ -155,30 +174,6 @@ class _EmployeeDashboardScreenState
                 'View Sales',
                 AppColors.info,
                 () => _navigateToSalesHistory(context),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildSecondaryActionButton(
-                context,
-                Icons.payments_rounded,
-                'Cash Drawer',
-                AppColors.warning,
-                () => _navigateToCashDrawer(context),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildSecondaryActionButton(
-                context,
-                Icons.barcode_reader,
-                'Scan Product',
-                AppColors.error,
-                () => _showComingSoon(context, 'Product Scanner'),
               ),
             ),
           ],
@@ -358,7 +353,7 @@ class _EmployeeDashboardScreenState
                 data: (stats) => _buildStatCard(
                   context,
                   'Sales Today',
-                  '\$${(stats['revenue'] as num).toStringAsFixed(2)}',
+                  '\$${((stats['revenue'] as num?) ?? 0.0).toStringAsFixed(2)}',
                   Icons.trending_up_rounded,
                   AppColors.success,
                 ),
@@ -384,7 +379,7 @@ class _EmployeeDashboardScreenState
                 data: (stats) => _buildStatCard(
                   context,
                   'Transactions',
-                  '${stats['count']}',
+                  '${(stats['count'] as int?) ?? 0}',
                   Icons.receipt_rounded,
                   AppColors.info,
                 ),
@@ -557,18 +552,6 @@ class _EmployeeDashboardScreenState
     );
   }
 
-  void _showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$feature - Coming Soon'),
-        backgroundColor: AppColors.info,
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.all(16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
-  }
-
   void _navigateToPOS(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const POSScreen()),
@@ -584,12 +567,6 @@ class _EmployeeDashboardScreenState
   void _navigateToInventory(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const InventoryScreen()),
-    );
-  }
-
-  void _navigateToCashDrawer(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const CashDrawerScreen()),
     );
   }
 }

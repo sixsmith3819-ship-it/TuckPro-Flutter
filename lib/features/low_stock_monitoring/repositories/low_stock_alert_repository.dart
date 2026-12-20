@@ -1,6 +1,7 @@
 import 'package:tuckpro_app/core/database/database_service.dart';
 import 'package:tuckpro_app/core/constants/database_constants.dart';
 import 'package:tuckpro_app/core/exceptions/app_exceptions.dart' as app_ex;
+import 'package:tuckpro_app/core/utils/logger.dart';
 import 'package:tuckpro_app/features/products/models/product_model.dart';
 import 'package:uuid/uuid.dart';
 import '../models/low_stock_alert_model.dart';
@@ -56,7 +57,19 @@ class LowStockAlertRepository {
         DatabaseConstants.tableLowStockAlerts,
         orderBy: 'created_at DESC',
       );
-      return rows.map(LowStockAlert.fromMap).toList();
+      final alerts = rows.map(LowStockAlert.fromMap).toList();
+      // Populate product relationship
+      for (final alert in alerts) {
+        final productRows = await _database.query(
+          DatabaseConstants.tableProducts,
+          where: 'id = ?',
+          whereArgs: [alert.productId],
+        );
+        if (productRows.isNotEmpty) {
+          alert.product = Product.fromMap(productRows.first);
+        }
+      }
+      return alerts;
     } catch (e) {
       throw app_ex.DatabaseException('Failed to get all alerts: $e');
     }
@@ -95,10 +108,16 @@ class LowStockAlertRepository {
   Future<LowStockAlert?> createAlertIfNeeded(Product product) async {
     try {
       final existing = await getAlertByProductId(product.id);
-      if (existing != null && existing.isActive) return null;
+      if (existing != null && existing.isActive) {
+        AppLogger.info('Alert already exists and is active for ${product.name}');
+        return null;
+      }
 
       final level = _calculateAlertLevel(product);
-      if (level == null) return null;
+      if (level == null) {
+        AppLogger.info('No alert needed for ${product.name} (qty: ${product.quantity}, min: ${product.minStockLevel})');
+        return null;
+      }
 
       final alert = LowStockAlert(
         id: const Uuid().v4(),
@@ -110,6 +129,8 @@ class LowStockAlertRepository {
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       );
+      
+      AppLogger.info('Creating ${level.displayName} alert for ${product.name} (qty: ${product.quantity})');
       return createAlert(alert);
     } catch (e) {
       throw app_ex.DatabaseException('Failed to create alert if needed: $e');
@@ -158,7 +179,19 @@ class LowStockAlertRepository {
         "ORDER BY created_at DESC",
         [DateTime.now().toIso8601String()],
       );
-      return rows.map(LowStockAlert.fromMap).toList();
+      final alerts = rows.map(LowStockAlert.fromMap).toList();
+      // Populate product relationship
+      for (final alert in alerts) {
+        final productRows = await _database.query(
+          DatabaseConstants.tableProducts,
+          where: 'id = ?',
+          whereArgs: [alert.productId],
+        );
+        if (productRows.isNotEmpty) {
+          alert.product = Product.fromMap(productRows.first);
+        }
+      }
+      return alerts;
     } catch (e) {
       throw app_ex.DatabaseException('Failed to get active alerts: $e');
     }
@@ -172,7 +205,19 @@ class LowStockAlertRepository {
         whereArgs: [level.toDBString()],
         orderBy: 'created_at DESC',
       );
-      return rows.map(LowStockAlert.fromMap).toList();
+      final alerts = rows.map(LowStockAlert.fromMap).toList();
+      // Populate product relationship
+      for (final alert in alerts) {
+        final productRows = await _database.query(
+          DatabaseConstants.tableProducts,
+          where: 'id = ?',
+          whereArgs: [alert.productId],
+        );
+        if (productRows.isNotEmpty) {
+          alert.product = Product.fromMap(productRows.first);
+        }
+      }
+      return alerts;
     } catch (e) {
       throw app_ex.DatabaseException('Failed to get alerts by level: $e');
     }
@@ -189,7 +234,19 @@ class LowStockAlertRepository {
         ''',
         ['%$query%'],
       );
-      return rows.map(LowStockAlert.fromMap).toList();
+      final alerts = rows.map(LowStockAlert.fromMap).toList();
+      // Populate product relationship
+      for (final alert in alerts) {
+        final productRows = await _database.query(
+          DatabaseConstants.tableProducts,
+          where: 'id = ?',
+          whereArgs: [alert.productId],
+        );
+        if (productRows.isNotEmpty) {
+          alert.product = Product.fromMap(productRows.first);
+        }
+      }
+      return alerts;
     } catch (e) {
       throw app_ex.DatabaseException('Failed to search alerts: $e');
     }
@@ -266,8 +323,11 @@ class LowStockAlertRepository {
   // ---- Private helpers ----
 
   AlertLevel? _calculateAlertLevel(Product product) {
-    if (product.quantity == 0) return AlertLevel.outOfStock;
+    // Out of stock: quantity is zero or negative
+    if (product.quantity <= 0) return AlertLevel.outOfStock;
+    // Critical: quantity below 50% of minimum stock level
     if (product.quantity < product.minStockLevel * 0.5) return AlertLevel.critical;
+    // Low stock: quantity at or below minimum stock level
     if (product.quantity <= product.minStockLevel) return AlertLevel.low;
     return null;
   }
