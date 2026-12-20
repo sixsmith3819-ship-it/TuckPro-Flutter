@@ -7,7 +7,7 @@ import 'dart:io';
 import 'package:intl/intl.dart';
 import '../../../app/theme/colors.dart';
 import '../../../core/utils/logger.dart';
-import '../providers/expense_provider.dart';
+import '../../expenses/providers/expense_provider.dart';
 
 /// Expense Report Screen - Tracks and displays business expenses
 class ExpenseReportScreen extends ConsumerWidget {
