@@ -6,6 +6,7 @@ import '../models/stock_movement_model.dart';
 import '../providers/inventory_provider.dart';
 import 'stock_adjustment_screen.dart';
 import '../../authentication/providers/auth_provider.dart';
+import '../../low_stock_monitoring/screens/low_stock_screen.dart';
 
 /// Inventory management screen
 class InventoryScreen extends ConsumerStatefulWidget {
@@ -264,7 +265,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
           ),
           TextButton(
             onPressed: () {
-              // Could navigate to low stock view
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const LowStockScreen(),
+                ),
+              );
             },
             child: const Text('View'),
           ),

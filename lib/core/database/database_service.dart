@@ -69,6 +69,8 @@ class DatabaseService {
           ${DatabaseConstants.columnUsersSalt} TEXT NOT NULL,
           ${DatabaseConstants.columnUsersActive} INTEGER NOT NULL DEFAULT 1,
           ${DatabaseConstants.columnUsersLastLogin} TEXT,
+          profile_picture_path TEXT,
+          profile_picture_updated_at TEXT,
           ${DatabaseConstants.columnCreatedAt} TEXT NOT NULL,
           ${DatabaseConstants.columnUpdatedAt} TEXT NOT NULL
         )
@@ -300,6 +302,25 @@ class DatabaseService {
             REFERENCES ${DatabaseConstants.tableSales}(${DatabaseConstants.columnId}),
           FOREIGN KEY (${DatabaseConstants.columnSaleReversalsReversedBy}) 
             REFERENCES ${DatabaseConstants.tableUsers}(${DatabaseConstants.columnId})
+        )
+      ''');
+
+      // Left Change table (for tracking customer change left during checkout)
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS left_change (
+          id TEXT PRIMARY KEY,
+          sale_id TEXT NOT NULL UNIQUE,
+          amount_left REAL NOT NULL,
+          change_given REAL NOT NULL DEFAULT 0,
+          change_pending REAL NOT NULL DEFAULT 0,
+          change_type TEXT NOT NULL,
+          notes TEXT,
+          status TEXT NOT NULL DEFAULT 'pending',
+          cashier_id TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          FOREIGN KEY (sale_id) REFERENCES ${DatabaseConstants.tableSales}(${DatabaseConstants.columnId}),
+          FOREIGN KEY (cashier_id) REFERENCES ${DatabaseConstants.tableUsers}(${DatabaseConstants.columnId})
         )
       ''');
 

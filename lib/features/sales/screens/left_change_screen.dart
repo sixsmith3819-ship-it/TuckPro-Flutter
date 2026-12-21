@@ -319,7 +319,7 @@ class _LeftChangeScreenState extends ConsumerState<LeftChangeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '\$${change.amountLeft.toStringAsFixed(2)}',
+                          '\$${change.totalChangeNeeded.toStringAsFixed(2)}',
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium
@@ -345,23 +345,103 @@ class _LeftChangeScreenState extends ConsumerState<LeftChangeScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: change.status == ChangeStatus.settled
-                          ? AppColors.success.withValues(alpha: 0.2)
-                          : AppColors.warning.withValues(alpha: 0.2),
+                      color: _getStatusColor(change.status)
+                          .withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       change.status.displayName,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: change.status == ChangeStatus.settled
-                                ? AppColors.success
-                                : AppColors.warning,
+                            color: _getStatusColor(change.status),
                             fontWeight: FontWeight.w700,
                           ),
                     ),
                   ),
                 ],
               ),
+              // Show breakdown for partial changes
+              if (change.status == ChangeStatus.partial) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.success.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: AppColors.success.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Given',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: AppColors.success,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            Text(
+                              '\$${change.changeGiven.toStringAsFixed(2)}',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    color: AppColors.success,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.warning.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: AppColors.warning.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Pending',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: AppColors.warning,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            Text(
+                              '\$${change.changePending.toStringAsFixed(2)}',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(
+                                    color: AppColors.warning,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               if (change.notes != null) ...[
                 const SizedBox(height: 10),
                 Container(
@@ -381,7 +461,8 @@ class _LeftChangeScreenState extends ConsumerState<LeftChangeScreen> {
               const SizedBox(height: 12),
               Row(
                 children: [
-                  if (change.status == ChangeStatus.pending)
+                  if (change.status == ChangeStatus.pending ||
+                      change.status == ChangeStatus.partial)
                     Expanded(
                       child: ElevatedButton.icon(
                         onPressed: () => _markAsSettled(ref, change.id),
@@ -400,7 +481,7 @@ class _LeftChangeScreenState extends ConsumerState<LeftChangeScreen> {
                       child: ElevatedButton.icon(
                         onPressed: () => _markAsPending(ref, change.id),
                         icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: const Text('Mark Pending'),
+                        label: const Text('Reopen'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.warning,
                           shape: RoundedRectangleBorder(
@@ -454,53 +535,90 @@ class _LeftChangeScreenState extends ConsumerState<LeftChangeScreen> {
     );
   }
 
+  Color _getStatusColor(ChangeStatus status) {
+    switch (status) {
+      case ChangeStatus.completed:
+        return AppColors.info;
+      case ChangeStatus.partial:
+        return AppColors.warning;
+      case ChangeStatus.pending:
+        return AppColors.warning;
+      case ChangeStatus.settled:
+        return AppColors.success;
+      case ChangeStatus.declined:
+        return AppColors.error;
+    }
+  }
+
   void _markAsSettled(WidgetRef ref, String changeId) {
     final repoAsync = ref.read(leftChangeRepositoryProvider);
-    repoAsync.whenData((repo) async {
-      await repo.markAsSettled(changeId);
-      ref.invalidate(pendingLeftChangesProvider);
-      ref.invalidate(settledLeftChangesProvider);
-      ref.invalidate(allLeftChangesProvider);
-      ref.invalidate(totalPendingChangeAmountProvider);
-      ref.invalidate(pendingChangesCountProvider);
+    repoAsync.whenData((repo) {
+      repo.markAsSettled(changeId).then((_) {
+        ref.invalidate(pendingLeftChangesProvider);
+        ref.invalidate(settledLeftChangesProvider);
+        ref.invalidate(allLeftChangesProvider);
+        ref.invalidate(totalPendingChangeAmountProvider);
+        ref.invalidate(pendingChangesCountProvider);
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Marked as settled'),
-            backgroundColor: AppColors.success,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Marked as settled'),
+              backgroundColor: AppColors.success,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
-          ),
-        );
-      }
+          );
+        }
+      }).catchError((e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error: $e'),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      });
     });
   }
 
   void _markAsPending(WidgetRef ref, String changeId) {
     final repoAsync = ref.read(leftChangeRepositoryProvider);
-    repoAsync.whenData((repo) async {
-      await repo.markAsPending(changeId);
-      ref.invalidate(pendingLeftChangesProvider);
-      ref.invalidate(settledLeftChangesProvider);
-      ref.invalidate(allLeftChangesProvider);
-      ref.invalidate(totalPendingChangeAmountProvider);
-      ref.invalidate(pendingChangesCountProvider);
+    repoAsync.whenData((repo) {
+      repo.markAsPending(changeId).then((_) {
+        ref.invalidate(pendingLeftChangesProvider);
+        ref.invalidate(settledLeftChangesProvider);
+        ref.invalidate(allLeftChangesProvider);
+        ref.invalidate(totalPendingChangeAmountProvider);
+        ref.invalidate(pendingChangesCountProvider);
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Marked as pending'),
-            backgroundColor: AppColors.warning,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Marked as pending'),
+              backgroundColor: AppColors.warning,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
-          ),
-        );
-      }
+          );
+        }
+      }).catchError((e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error: $e'),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      });
     });
   }
 
@@ -532,26 +650,37 @@ class _LeftChangeScreenState extends ConsumerState<LeftChangeScreen> {
           ElevatedButton(
             onPressed: () {
               final repoAsync = ref.read(leftChangeRepositoryProvider);
-              repoAsync.whenData((repo) async {
-                await repo.updateNotes(change.id, notesController.text);
-                ref.invalidate(allLeftChangesProvider);
-                ref.invalidate(pendingLeftChangesProvider);
-                ref.invalidate(settledLeftChangesProvider);
+              repoAsync.whenData((repo) {
+                repo.updateNotes(change.id, notesController.text).then((_) {
+                  ref.invalidate(allLeftChangesProvider);
+                  ref.invalidate(pendingLeftChangesProvider);
+                  ref.invalidate(settledLeftChangesProvider);
 
-                Navigator.pop(context);
+                  Navigator.pop(context);
 
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text('Notes updated'),
-                      backgroundColor: AppColors.success,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: const Text('Notes updated'),
+                        backgroundColor: AppColors.success,
+                        behavior: SnackBarBehavior.floating,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
-                    ),
-                  );
-                }
+                    );
+                  }
+                }).catchError((e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Error: $e'),
+                        backgroundColor: AppColors.error,
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                });
               });
             },
             style: ElevatedButton.styleFrom(

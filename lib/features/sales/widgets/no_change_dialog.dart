@@ -4,73 +4,119 @@ import '../models/left_change_model.dart';
 
 /// Change handling option
 enum ChangeHandlingOption {
-  leaveChange,     // No action needed, change is available
-  leaveCash,       // Customer leaves cash as change
-  leaveProducts,   // Customer leaves products as change
+  cashGiven,          // I had the cash, gave it
+  partialCash,        // Partial cash given, rest pending
+  customerLeft,       // Customer left money for later
 }
 
-/// Result from no change dialog
+/// Result from change transaction dialog
 class NoChangeResult {
   final bool shouldProceed;
   final ChangeHandlingOption handlingOption;
+  final double totalChangeNeeded;    // Total owed
+  final double changeGiven;          // Amount given to customer
+  final double changePending;        // Amount still owed
   final ChangeType? changeType;
-  final double amountLeft;
+  final ChangeStatus status;
   final String? notes;
 
   const NoChangeResult({
     required this.shouldProceed,
     required this.handlingOption,
+    required this.totalChangeNeeded,
+    required this.changeGiven,
+    required this.changePending,
     this.changeType,
-    required this.amountLeft,
+    required this.status,
     this.notes,
   });
 }
 
-/// Dialog shown when there's insufficient change available
-class NoChangeDialog extends StatefulWidget {
+/// Dialog for recording all change transactions (not just exceptions)
+class ChangeTransactionDialog extends StatefulWidget {
   final double changeNeeded;
   final double cashAvailable;
 
-  const NoChangeDialog({
+  const ChangeTransactionDialog({
     Key? key,
     required this.changeNeeded,
     required this.cashAvailable,
   }) : super(key: key);
 
   @override
-  State<NoChangeDialog> createState() => _NoChangeDialogState();
+  State<ChangeTransactionDialog> createState() =>
+      _ChangeTransactionDialogState();
 }
 
-class _NoChangeDialogState extends State<NoChangeDialog> {
+class _ChangeTransactionDialogState extends State<ChangeTransactionDialog> {
   late ChangeHandlingOption _selectedOption;
-  late ChangeType _selectedType;
   late TextEditingController _notesController;
-  late double _amountLeft;
+  late TextEditingController _partialCashController;
 
   @override
   void initState() {
     super.initState();
-    _selectedOption = ChangeHandlingOption.leaveChange;
-    _selectedType = ChangeType.cash;
+    _selectedOption = ChangeHandlingOption.cashGiven;
     _notesController = TextEditingController();
-    _amountLeft = widget.changeNeeded - widget.cashAvailable;
-    if (widget.cashAvailable <= 0) {
-      _amountLeft = widget.changeNeeded;
-    }
+    _partialCashController =
+        TextEditingController(text: widget.cashAvailable.toStringAsFixed(2));
   }
 
   @override
   void dispose() {
     _notesController.dispose();
+    _partialCashController.dispose();
     super.dispose();
+  }
+
+  double get _changeGivenForOption {
+    switch (_selectedOption) {
+      case ChangeHandlingOption.cashGiven:
+        return widget.changeNeeded;
+      case ChangeHandlingOption.partialCash:
+        return double.tryParse(_partialCashController.text) ?? 0;
+      case ChangeHandlingOption.customerLeft:
+        return 0;
+    }
+  }
+
+  double get _changePendingForOption {
+    switch (_selectedOption) {
+      case ChangeHandlingOption.cashGiven:
+        return 0;
+      case ChangeHandlingOption.partialCash:
+        return widget.changeNeeded - _changeGivenForOption;
+      case ChangeHandlingOption.customerLeft:
+        return widget.changeNeeded;
+    }
+  }
+
+  ChangeStatus get _statusForOption {
+    switch (_selectedOption) {
+      case ChangeHandlingOption.cashGiven:
+        return ChangeStatus.completed;
+      case ChangeHandlingOption.partialCash:
+        return ChangeStatus.partial;
+      case ChangeHandlingOption.customerLeft:
+        return ChangeStatus.pending;
+    }
+  }
+
+  ChangeType? get _changeTypeForOption {
+    switch (_selectedOption) {
+      case ChangeHandlingOption.cashGiven:
+        return ChangeType.cash;
+      case ChangeHandlingOption.partialCash:
+        return ChangeType.cash;
+      case ChangeHandlingOption.customerLeft:
+        return ChangeType.cash;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final shortfall = widget.changeNeeded - widget.cashAvailable;
-
     return AlertDialog(
-      title: const Text('Insufficient Change'),
+      title: const Text('Record Change Transaction'),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
@@ -81,27 +127,23 @@ class _NoChangeDialogState extends State<NoChangeDialog> {
           children: [
             // Info boxes
             _buildInfoBox(
-              label: 'Change Needed',
+              label: 'Total Change',
               value: '\$${widget.changeNeeded.toStringAsFixed(2)}',
               color: AppColors.primary,
             ),
             const SizedBox(height: 12),
             _buildInfoBox(
-              label: 'Cash Available',
+              label: 'Available Cash',
               value: '\$${widget.cashAvailable.toStringAsFixed(2)}',
-              color: AppColors.info,
-            ),
-            const SizedBox(height: 12),
-            _buildInfoBox(
-              label: 'Shortfall',
-              value: '\$${shortfall.toStringAsFixed(2)}',
-              color: AppColors.warning,
+              color: widget.cashAvailable >= widget.changeNeeded
+                  ? AppColors.success
+                  : AppColors.warning,
             ),
             const SizedBox(height: 20),
 
             // Options
             Text(
-              'What will the customer do?',
+              'How was change handled?',
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
@@ -109,76 +151,122 @@ class _NoChangeDialogState extends State<NoChangeDialog> {
             ),
             const SizedBox(height: 12),
 
-            // Option 1: Change Available
+            // Option 1: I Had the Cash
             _buildOption(
-              title: 'Change Available',
-              subtitle: 'You have enough change, provide \$${shortfall.toStringAsFixed(2)}',
-              isSelected: _selectedOption == ChangeHandlingOption.leaveChange,
+              title: 'I Had the Cash',
+              subtitle: 'Gave full \$${widget.changeNeeded.toStringAsFixed(2)}',
+              isSelected: _selectedOption == ChangeHandlingOption.cashGiven,
               onTap: () {
-                setState(() {
-                  _selectedOption = ChangeHandlingOption.leaveChange;
-                  _amountLeft = 0;
-                });
+                setState(() => _selectedOption =
+                    ChangeHandlingOption.cashGiven);
               },
             ),
             const SizedBox(height: 10),
 
-            // Option 2: Leave Cash
+            // Option 2: Partial Cash
             _buildOption(
-              title: 'Leave Cash',
-              subtitle: 'Customer leaves the full \$${shortfall.toStringAsFixed(2)}',
-              isSelected: _selectedOption == ChangeHandlingOption.leaveCash,
+              title: 'Partial Cash',
+              subtitle: 'Give what I have, rest later',
+              isSelected: _selectedOption == ChangeHandlingOption.partialCash,
               onTap: () {
-                setState(() {
-                  _selectedOption = ChangeHandlingOption.leaveCash;
-                  _selectedType = ChangeType.cash;
-                  _amountLeft = widget.changeNeeded;
-                });
+                setState(() =>
+                    _selectedOption = ChangeHandlingOption.partialCash);
               },
             ),
+            if (_selectedOption == ChangeHandlingOption.partialCash) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _partialCashController,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                        labelText: 'Cash given now',
+                        prefixText: '\$ ',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        isDense: true,
+                      ),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.warning.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: AppColors.warning.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pending',
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                          Text(
+                            '\$${_changePendingForOption.toStringAsFixed(2)}',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(
+                                  color: AppColors.warning,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 10),
 
-            // Option 3: Leave Products
+            // Option 3: Customer Left Change
             _buildOption(
-              title: 'Leave Products',
-              subtitle: 'Customer leaves products as change instead',
-              isSelected: _selectedOption == ChangeHandlingOption.leaveProducts,
+              title: 'Customer Left Change',
+              subtitle: 'Customer leaves money for later',
+              isSelected:
+                  _selectedOption == ChangeHandlingOption.customerLeft,
               onTap: () {
-                setState(() {
-                  _selectedOption = ChangeHandlingOption.leaveProducts;
-                  _selectedType = ChangeType.product;
-                  _amountLeft = shortfall;
-                });
+                setState(() =>
+                    _selectedOption = ChangeHandlingOption.customerLeft);
               },
             ),
             const SizedBox(height: 20),
 
-            // Notes field (only show if not "Change Available")
-            if (_selectedOption != ChangeHandlingOption.leaveChange) ...[
-              Text(
-                'Notes (optional)',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _notesController,
-                maxLines: 2,
-                decoration: InputDecoration(
-                  hintText: 'e.g., Customer will pay tomorrow...',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(
-                      color: AppColors.gray300,
-                    ),
+            // Notes field (always show)
+            Text(
+              'Notes (optional)',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
                   ),
-                  contentPadding: const EdgeInsets.all(12),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _notesController,
+              maxLines: 2,
+              decoration: InputDecoration(
+                hintText: 'e.g., Will give rest next week...',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(
+                    color: AppColors.gray300,
+                  ),
                 ),
-                style: Theme.of(context).textTheme.bodySmall,
+                contentPadding: const EdgeInsets.all(12),
               ),
-            ],
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ],
         ),
       ),
@@ -195,33 +283,21 @@ class _NoChangeDialogState extends State<NoChangeDialog> {
             ),
           ),
           onPressed: () {
-            // If "Change Available" is selected, just complete the sale with no record
-            if (_selectedOption == ChangeHandlingOption.leaveChange) {
-              Navigator.pop(
-                context,
-                NoChangeResult(
-                  shouldProceed: true,
-                  handlingOption: ChangeHandlingOption.leaveChange,
-                  changeType: null,
-                  amountLeft: 0,
-                  notes: null,
-                ),
-              );
-            } else {
-              // For leave cash or leave products, record the transaction
-              Navigator.pop(
-                context,
-                NoChangeResult(
-                  shouldProceed: true,
-                  handlingOption: _selectedOption,
-                  changeType: _selectedType,
-                  amountLeft: _amountLeft,
-                  notes: _notesController.text.isNotEmpty
-                      ? _notesController.text
-                      : null,
-                ),
-              );
-            }
+            Navigator.pop(
+              context,
+              NoChangeResult(
+                shouldProceed: true,
+                handlingOption: _selectedOption,
+                totalChangeNeeded: widget.changeNeeded,
+                changeGiven: _changeGivenForOption,
+                changePending: _changePendingForOption,
+                changeType: _changeTypeForOption,
+                status: _statusForOption,
+                notes: _notesController.text.isNotEmpty
+                    ? _notesController.text
+                    : null,
+              ),
+            );
           },
           child: const Text('Complete Sale'),
         ),

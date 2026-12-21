@@ -15,7 +15,7 @@ final pendingLeftChangesProvider = FutureProvider<List<LeftChange>>((ref) async 
   return repo.getPendingChanges();
 });
 
-/// Get all settled left changes
+/// Get all settled left changes (includes completed)
 final settledLeftChangesProvider = FutureProvider<List<LeftChange>>((ref) async {
   final repo = await ref.watch(leftChangeRepositoryProvider.future);
   return repo.getSettledChanges();

@@ -6,6 +6,7 @@ import '../../products/models/category_model.dart';
 import '../../products/models/product_model.dart';
 import '../../products/providers/product_provider.dart';
 import '../models/sale_model.dart';
+import '../models/left_change_model.dart';
 import '../providers/sale_provider.dart';
 import '../repositories/sale_repository.dart' show SaleRepository;
 import '../../../core/exceptions/app_exceptions.dart' as app_ex;
@@ -493,16 +494,15 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
       cashReceived = parsed;
       changeAmount = parsed - subtotal;
       
-      // Check if there's change to give
+      // ALWAYS show dialog when there's change (improved approach)
       if (changeAmount > 0) {
-        // Show the no change dialog to handle customer options
         if (!mounted) return;
         final result = await showDialog<NoChangeResult>(
           context: context,
           barrierDismissible: false,
-          builder: (dialogContext) => NoChangeDialog(
+          builder: (dialogContext) => ChangeTransactionDialog(
             changeNeeded: changeAmount!,
-            cashAvailable: 0, // Would come from cash drawer balance
+            cashAvailable: cashReceived ?? 0,
           ),
         );
 
@@ -510,12 +510,9 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
           return;
         }
 
-        // If user selected "Leave Cash" or "Leave Products", record it after sale
-        if (result.handlingOption != ChangeHandlingOption.leaveChange) {
-          // We'll record this after the sale is created
-          await _proceedWithSaleCompletion(user, recordChange: result);
-          return;
-        }
+        // Record the change transaction and proceed with sale
+        await _proceedWithSaleCompletion(user, changeResult: result);
+        return;
       }
     }
 
@@ -523,7 +520,8 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
     await _proceedWithSaleCompletion(user);
   }
 
-  Future<void> _proceedWithSaleCompletion(dynamic user, {NoChangeResult? recordChange}) async {
+  Future<void> _proceedWithSaleCompletion(dynamic user,
+      {NoChangeResult? changeResult}) async {
     final cart = ref.read(cartProvider);
     final subtotal = ref.read(cartSubtotalProvider);
     final paymentMethod =
@@ -555,15 +553,19 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
             .toList(),
       );
 
-      // If we need to record change, do it now with the actual sale ID
-      if (recordChange != null && recordChange.handlingOption != ChangeHandlingOption.leaveChange) {
+      // Record change transaction if any
+      if (changeResult != null) {
         try {
-          final changeRepo = await ref.read(leftChangeRepositoryProvider.future);
+          final changeRepo =
+              await ref.read(leftChangeRepositoryProvider.future);
           await changeRepo.recordLeftChange(
             saleId: saleId,
-            amountLeft: recordChange.amountLeft,
-            changeType: recordChange.changeType!,
-            notes: recordChange.notes,
+            totalChangeNeeded: changeResult.totalChangeNeeded,
+            changeGiven: changeResult.changeGiven,
+            changePending: changeResult.changePending,
+            changeType: changeResult.changeType ?? ChangeType.cash,
+            status: changeResult.status,
+            notes: changeResult.notes,
             cashierId: user.id,
           );
           ref.invalidate(pendingLeftChangesProvider);
@@ -571,7 +573,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
           ref.invalidate(totalPendingChangeAmountProvider);
           ref.invalidate(pendingChangesCountProvider);
         } catch (e) {
-          print('Error recording left change: $e');
+          print('Error recording change transaction: $e');
         }
       }
 

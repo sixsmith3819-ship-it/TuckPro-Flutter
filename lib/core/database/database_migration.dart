@@ -19,7 +19,7 @@ class MigrationVersion {
 /// Database migration manager
 /// Handles versioning and schema evolution
 class DatabaseMigrationManager {
-  static const int currentVersion = 5;
+  static const int currentVersion = 6;
 
   /// All available migrations
   static final List<MigrationVersion> migrations = [
@@ -47,6 +47,11 @@ class DatabaseMigrationManager {
       version: 5,
       description: 'Add left_change table for change tracking',
       migration: _migrationV5,
+    ),
+    MigrationVersion(
+      version: 6,
+      description: 'Add change_given and change_pending columns to left_change table',
+      migration: _migrationV6,
     ),
   ];
 
@@ -204,6 +209,42 @@ class DatabaseMigrationManager {
       }
     } catch (e, stackTrace) {
       AppLogger.error('V5 Migration failed', e, stackTrace);
+      rethrow;
+    }
+  }
+
+  /// V6: Add change_given and change_pending columns to left_change table
+  static Future<void> _migrationV6(Database db) async {
+    try {
+      AppLogger.database('V6 Migration: Adding change_given and change_pending columns to left_change table');
+
+      // Check if columns already exist
+      final tableInfo = await db.rawQuery(
+        "PRAGMA table_info(left_change)",
+      );
+
+      final hasChangeGiven = tableInfo.any((col) => col['name'] == 'change_given');
+      final hasChangePending = tableInfo.any((col) => col['name'] == 'change_pending');
+
+      if (!hasChangeGiven) {
+        await db.execute(
+          'ALTER TABLE left_change ADD COLUMN change_given REAL NOT NULL DEFAULT 0',
+        );
+        AppLogger.database('Added change_given column to left_change table');
+      } else {
+        AppLogger.database('change_given column already exists in left_change table');
+      }
+
+      if (!hasChangePending) {
+        await db.execute(
+          'ALTER TABLE left_change ADD COLUMN change_pending REAL NOT NULL DEFAULT 0',
+        );
+        AppLogger.database('Added change_pending column to left_change table');
+      } else {
+        AppLogger.database('change_pending column already exists in left_change table');
+      }
+    } catch (e, stackTrace) {
+      AppLogger.error('V6 Migration failed', e, stackTrace);
       rethrow;
     }
   }

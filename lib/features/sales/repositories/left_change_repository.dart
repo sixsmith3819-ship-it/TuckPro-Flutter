@@ -12,11 +12,14 @@ class LeftChangeRepository {
 
   LeftChangeRepository(this.db);
 
-  /// Record customer left change
+  /// Record customer change transaction (all types)
   Future<String> recordLeftChange({
     required String saleId,
-    required double amountLeft,
+    required double totalChangeNeeded,
+    required double changeGiven,
+    required double changePending,
     required ChangeType changeType,
+    required ChangeStatus status,
     String? notes,
     String? cashierId,
   }) async {
@@ -29,10 +32,12 @@ class LeftChangeRepository {
         {
           'id': id,
           'sale_id': saleId,
-          'amount_left': amountLeft,
+          'amount_left': totalChangeNeeded,
+          'change_given': changeGiven,
+          'change_pending': changePending,
           'change_type': changeType.value,
           'notes': notes,
-          'status': 'pending',
+          'status': status.value,
           'cashier_id': cashierId,
           'created_at': now.toIso8601String(),
           'updated_at': now.toIso8601String(),
@@ -40,10 +45,11 @@ class LeftChangeRepository {
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
 
-      AppLogger.info('Left change recorded: $id for sale $saleId (\$$amountLeft)');
+      AppLogger.info(
+          'Change recorded: $id for sale $saleId (Total: \$$totalChangeNeeded, Given: \$$changeGiven, Pending: \$$changePending)');
       return id;
     } catch (e, stackTrace) {
-      AppLogger.error('Failed to record left change', e, stackTrace);
+      AppLogger.error('Failed to record change', e, stackTrace);
       rethrow;
     }
   }
@@ -88,13 +94,13 @@ class LeftChangeRepository {
     }
   }
 
-  /// Get all pending left changes
+  /// Get all pending left changes (includes partial)
   Future<List<LeftChange>> getPendingChanges() async {
     try {
       final results = await db.query(
         tableName,
-        where: 'status = ?',
-        whereArgs: ['pending'],
+        where: 'status = ? OR status = ?',
+        whereArgs: ['pending', 'partial'],
         orderBy: 'created_at DESC',
       );
 
@@ -105,13 +111,13 @@ class LeftChangeRepository {
     }
   }
 
-  /// Get all settled left changes
+  /// Get all settled left changes (includes completed and customer declined)
   Future<List<LeftChange>> getSettledChanges() async {
     try {
       final results = await db.query(
         tableName,
-        where: 'status = ?',
-        whereArgs: ['settled'],
+        where: 'status = ? OR status = ? OR status = ?',
+        whereArgs: ['settled', 'completed', 'declined'],
         orderBy: 'created_at DESC',
       );
 
@@ -262,10 +268,11 @@ class LeftChangeRepository {
   }
 
   /// Get total pending change amount
+  /// Get total pending change amount (includes partial)
   Future<double> getTotalPendingAmount() async {
     try {
       final results = await db.rawQuery(
-        'SELECT SUM(amount_left) as total FROM $tableName WHERE status = "pending"',
+        'SELECT SUM(change_pending) as total FROM $tableName WHERE status = "pending" OR status = "partial"',
       );
 
       if (results.isEmpty || results.first['total'] == null) {
@@ -304,11 +311,11 @@ class LeftChangeRepository {
     }
   }
 
-  /// Get count of pending changes
+  /// Get count of pending changes (includes partial)
   Future<int> getPendingCount() async {
     try {
       final results = await db.rawQuery(
-        'SELECT COUNT(*) as count FROM $tableName WHERE status = "pending"',
+        'SELECT COUNT(*) as count FROM $tableName WHERE status = "pending" OR status = "partial"',
       );
 
       if (results.isEmpty) {

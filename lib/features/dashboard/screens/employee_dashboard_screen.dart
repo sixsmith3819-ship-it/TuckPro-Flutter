@@ -4,6 +4,7 @@ import '../../../app/theme/colors.dart';
 import '../widgets/app_shell.dart';
 import '../../sales/screens/pos_screen.dart';
 import '../../sales/screens/sales_history_screen.dart';
+import '../../sales/screens/left_change_screen.dart';
 import '../../sales/providers/sale_provider.dart';
 import '../../inventory/screens/inventory_screen.dart';
 
@@ -73,10 +74,6 @@ class _EmployeeDashboardScreenState
 
                 // Quick stats with real data
                 _buildQuickStatsSection(context, todaySalesAsync),
-                const SizedBox(height: 32),
-
-                // Info section with tips
-                _buildTipsSection(context),
                 const SizedBox(height: 24),
               ],
             ),
@@ -154,7 +151,7 @@ class _EmployeeDashboardScreenState
           () => _navigateToPOS(context),
         ),
         const SizedBox(height: 12),
-        // Secondary actions
+        // Secondary actions - Row 1
         Row(
           children: [
             Expanded(
@@ -177,6 +174,15 @@ class _EmployeeDashboardScreenState
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 12),
+        // Secondary actions - Row 2
+        _buildSecondaryActionButton(
+          context,
+          Icons.account_balance_wallet_rounded,
+          'Customer Change',
+          AppColors.warning,
+          () => _navigateToCustomerChange(context),
         ),
       ],
     );
@@ -462,96 +468,6 @@ class _EmployeeDashboardScreenState
     );
   }
 
-  Widget _buildTipsSection(BuildContext context) {
-    final tips = [
-      'Click "Start New Sale" to process customer transactions',
-      'Use "Check Stock" to verify product availability',
-      'Review "Sales History" for completed transactions',
-      'Use "Cash Drawer" to manage payment processing',
-    ];
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.info.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.info.withValues(alpha: 0.2),
-          width: 1.5,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.info.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.info_rounded,
-                  color: AppColors.info,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                'Quick Tips',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppColors.info,
-                      fontWeight: FontWeight.w900,
-                    ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ...List.generate(
-            tips.length,
-            (index) => Padding(
-              padding: EdgeInsets.only(bottom: index < tips.length - 1 ? 12 : 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: AppColors.info.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Center(
-                      child: Text(
-                        '${index + 1}',
-                        style:
-                            Theme.of(context).textTheme.labelSmall?.copyWith(
-                                  color: AppColors.info,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      tips[index],
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _navigateToPOS(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const POSScreen()),
@@ -567,6 +483,12 @@ class _EmployeeDashboardScreenState
   void _navigateToInventory(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const InventoryScreen()),
+    );
+  }
+
+  void _navigateToCustomerChange(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const LeftChangeScreen()),
     );
   }
 }

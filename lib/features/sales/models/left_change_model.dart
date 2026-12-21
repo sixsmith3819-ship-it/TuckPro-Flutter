@@ -2,12 +2,16 @@
 enum ChangeType {
   cash,     // Customer left cash
   product,  // Customer left products
+  storeCredit, // Store credit instead of cash
 }
 
 /// Change status enum
 enum ChangeStatus {
-  pending,   // Not yet settled
-  settled,   // Settled/resolved
+  completed,  // Fully given in cash
+  partial,    // Partial cash given, rest pending
+  pending,    // Not yet settled
+  settled,    // Settled/resolved
+  declined,   // Customer declined change
 }
 
 extension ChangeTypeString on ChangeType {
@@ -17,6 +21,8 @@ extension ChangeTypeString on ChangeType {
         return 'Cash Left';
       case ChangeType.product:
         return 'Product Left';
+      case ChangeType.storeCredit:
+        return 'Store Credit';
     }
   }
 
@@ -26,6 +32,8 @@ extension ChangeTypeString on ChangeType {
         return 'cash';
       case ChangeType.product:
         return 'product';
+      case ChangeType.storeCredit:
+        return 'store_credit';
     }
   }
 
@@ -35,6 +43,8 @@ extension ChangeTypeString on ChangeType {
         return ChangeType.cash;
       case 'product':
         return ChangeType.product;
+      case 'store_credit':
+        return ChangeType.storeCredit;
       default:
         return ChangeType.cash;
     }
@@ -44,28 +54,46 @@ extension ChangeTypeString on ChangeType {
 extension ChangeStatusString on ChangeStatus {
   String get displayName {
     switch (this) {
+      case ChangeStatus.completed:
+        return 'Completed';
+      case ChangeStatus.partial:
+        return 'Partial';
       case ChangeStatus.pending:
         return 'Pending';
       case ChangeStatus.settled:
         return 'Settled';
+      case ChangeStatus.declined:
+        return 'Declined';
     }
   }
 
   String get value {
     switch (this) {
+      case ChangeStatus.completed:
+        return 'completed';
+      case ChangeStatus.partial:
+        return 'partial';
       case ChangeStatus.pending:
         return 'pending';
       case ChangeStatus.settled:
         return 'settled';
+      case ChangeStatus.declined:
+        return 'declined';
     }
   }
 
   static ChangeStatus fromString(String value) {
     switch (value) {
+      case 'completed':
+        return ChangeStatus.completed;
+      case 'partial':
+        return ChangeStatus.partial;
       case 'pending':
         return ChangeStatus.pending;
       case 'settled':
         return ChangeStatus.settled;
+      case 'declined':
+        return ChangeStatus.declined;
       default:
         return ChangeStatus.pending;
     }
@@ -76,7 +104,9 @@ extension ChangeStatusString on ChangeStatus {
 class LeftChange {
   final String id;
   final String saleId;
-  final double amountLeft;
+  final double totalChangeNeeded;    // Total change owed to customer
+  final double changeGiven;          // Amount actually given in cash
+  final double changePending;        // Amount still owed
   final ChangeType changeType;
   final String? notes;
   final ChangeStatus status;
@@ -87,7 +117,9 @@ class LeftChange {
   const LeftChange({
     required this.id,
     required this.saleId,
-    required this.amountLeft,
+    required this.totalChangeNeeded,
+    required this.changeGiven,
+    required this.changePending,
     required this.changeType,
     this.notes,
     required this.status,
@@ -96,12 +128,23 @@ class LeftChange {
     required this.updatedAt,
   });
 
+  /// For backward compatibility with old data
   /// Create from database map
   factory LeftChange.fromMap(Map<String, dynamic> map) {
+    final amountLeft = (map['amount_left'] as num).toDouble();
+    final changeGiven = map['change_given'] != null 
+        ? (map['change_given'] as num).toDouble() 
+        : amountLeft; // For backward compat
+    final changePending = map['change_pending'] != null 
+        ? (map['change_pending'] as num).toDouble() 
+        : 0.0;
+    
     return LeftChange(
       id: map['id'] as String,
       saleId: map['sale_id'] as String,
-      amountLeft: (map['amount_left'] as num).toDouble(),
+      totalChangeNeeded: amountLeft,
+      changeGiven: changeGiven,
+      changePending: changePending,
       changeType: ChangeTypeString.fromString(map['change_type'] as String),
       notes: map['notes'] as String?,
       status: ChangeStatusString.fromString(map['status'] as String),
@@ -116,7 +159,9 @@ class LeftChange {
     return {
       'id': id,
       'sale_id': saleId,
-      'amount_left': amountLeft,
+      'amount_left': totalChangeNeeded,
+      'change_given': changeGiven,
+      'change_pending': changePending,
       'change_type': changeType.value,
       'notes': notes,
       'status': status.value,
@@ -130,7 +175,9 @@ class LeftChange {
   LeftChange copyWith({
     String? id,
     String? saleId,
-    double? amountLeft,
+    double? totalChangeNeeded,
+    double? changeGiven,
+    double? changePending,
     ChangeType? changeType,
     String? notes,
     ChangeStatus? status,
@@ -141,7 +188,9 @@ class LeftChange {
     return LeftChange(
       id: id ?? this.id,
       saleId: saleId ?? this.saleId,
-      amountLeft: amountLeft ?? this.amountLeft,
+      totalChangeNeeded: totalChangeNeeded ?? this.totalChangeNeeded,
+      changeGiven: changeGiven ?? this.changeGiven,
+      changePending: changePending ?? this.changePending,
       changeType: changeType ?? this.changeType,
       notes: notes ?? this.notes,
       status: status ?? this.status,
@@ -153,6 +202,7 @@ class LeftChange {
 
   @override
   String toString() =>
-      'LeftChange(id: $id, saleId: $saleId, amountLeft: $amountLeft, '
+      'LeftChange(id: $id, saleId: $saleId, totalChangeNeeded: $totalChangeNeeded, '
+      'changeGiven: $changeGiven, changePending: $changePending, '
       'changeType: ${changeType.displayName}, status: ${status.displayName})';
 }
