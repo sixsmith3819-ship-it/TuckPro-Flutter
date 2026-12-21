@@ -13,6 +13,7 @@ import '../../../features/reports/screens/reports_screen.dart';
 import '../../../features/settings/screens/settings_screen.dart';
 import '../../../features/sales/screens/sales_history_screen.dart';
 import '../../../features/expenses/screens/expense_list_screen.dart';
+import '../../../features/sales/screens/left_change_screen.dart';
 import '../widgets/app_shell.dart';
 
 /// Owner Dashboard Screen - Modern 2026 Design
@@ -594,6 +595,17 @@ class OwnerDashboardScreen extends ConsumerWidget {
           context,
           MaterialPageRoute(
             builder: (context) => const ExpenseListScreen(),
+          ),
+        )
+      ),
+      (
+        Icons.payment_rounded,
+        'Customer Change',
+        'Track customer left change',
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const LeftChangeScreen(),
           ),
         )
       ),

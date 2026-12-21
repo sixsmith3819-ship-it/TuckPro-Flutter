@@ -19,7 +19,7 @@ class MigrationVersion {
 /// Database migration manager
 /// Handles versioning and schema evolution
 class DatabaseMigrationManager {
-  static const int currentVersion = 4;
+  static const int currentVersion = 5;
 
   /// All available migrations
   static final List<MigrationVersion> migrations = [
@@ -42,6 +42,11 @@ class DatabaseMigrationManager {
       version: 4,
       description: 'Add profile picture columns to users table',
       migration: _migrationV4,
+    ),
+    MigrationVersion(
+      version: 5,
+      description: 'Add left_change table for change tracking',
+      migration: _migrationV5,
     ),
   ];
 
@@ -163,6 +168,42 @@ class DatabaseMigrationManager {
       }
     } catch (e, stackTrace) {
       AppLogger.error('V4 Migration failed', e, stackTrace);
+      rethrow;
+    }
+  }
+
+  /// V5: Add left_change table for tracking customer left change
+  static Future<void> _migrationV5(Database db) async {
+    try {
+      AppLogger.database('V5 Migration: Creating left_change table');
+
+      // Check if table already exists
+      final tables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='left_change'",
+      );
+
+      if (tables.isEmpty) {
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS left_change (
+            id TEXT PRIMARY KEY,
+            sale_id TEXT NOT NULL UNIQUE,
+            amount_left REAL NOT NULL,
+            change_type TEXT NOT NULL,
+            notes TEXT,
+            status TEXT NOT NULL DEFAULT 'pending',
+            cashier_id TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY (sale_id) REFERENCES sales(id),
+            FOREIGN KEY (cashier_id) REFERENCES users(id)
+          )
+        ''');
+        AppLogger.database('Created left_change table');
+      } else {
+        AppLogger.database('left_change table already exists');
+      }
+    } catch (e, stackTrace) {
+      AppLogger.error('V5 Migration failed', e, stackTrace);
       rethrow;
     }
   }

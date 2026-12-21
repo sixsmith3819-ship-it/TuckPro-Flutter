@@ -10,6 +10,8 @@ import '../providers/sale_provider.dart';
 import '../repositories/sale_repository.dart' show SaleRepository;
 import '../../../core/exceptions/app_exceptions.dart' as app_ex;
 import '../../../core/services/product_image_service.dart';
+import '../widgets/no_change_dialog.dart';
+import '../../../app/providers/left_change_provider.dart';
 
 /// Point of Sale screen: search products, browse categories,
 /// build a cart and complete a sale.
@@ -476,6 +478,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
     final paymentMethod =
         ref.read(selectedPaymentMethodProvider.notifier).state;
     double? cashReceived;
+    double? changeAmount;
     if (paymentMethod == PaymentMethod.cash) {
       final parsed = double.tryParse(_cashController.text.trim());
       final subtotal = ref.read(cartSubtotalProvider);
@@ -488,7 +491,46 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
         return;
       }
       cashReceived = parsed;
+      changeAmount = parsed - subtotal;
+      
+      // Check if there's change to give
+      if (changeAmount > 0) {
+        // Show the no change dialog to handle customer options
+        if (!mounted) return;
+        final result = await showDialog<NoChangeResult>(
+          context: context,
+          barrierDismissible: false,
+          builder: (dialogContext) => NoChangeDialog(
+            changeNeeded: changeAmount!,
+            cashAvailable: 0, // Would come from cash drawer balance
+          ),
+        );
+
+        if (result == null || !result.shouldProceed) {
+          return;
+        }
+
+        // If user selected "Leave Cash" or "Leave Products", record it after sale
+        if (result.handlingOption != ChangeHandlingOption.leaveChange) {
+          // We'll record this after the sale is created
+          await _proceedWithSaleCompletion(user, recordChange: result);
+          return;
+        }
+      }
     }
+
+    // If not cash or no change, proceed directly
+    await _proceedWithSaleCompletion(user);
+  }
+
+  Future<void> _proceedWithSaleCompletion(dynamic user, {NoChangeResult? recordChange}) async {
+    final cart = ref.read(cartProvider);
+    final subtotal = ref.read(cartSubtotalProvider);
+    final paymentMethod =
+        ref.read(selectedPaymentMethodProvider.notifier).state;
+    final cashReceived = paymentMethod == PaymentMethod.cash
+        ? double.tryParse(_cashController.text.trim())
+        : null;
 
     setState(() => _saving = true);
 
@@ -496,7 +538,8 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
       final SaleRepository repo =
           await ref.read(saleRepositoryProvider.future);
 
-      await repo.createSale(
+      // Create the sale first
+      final saleId = await repo.createSale(
         userId: user.id,
         paymentMethod: paymentMethod,
         notes: _notesController.text.trim().isEmpty
@@ -512,8 +555,27 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
             .toList(),
       );
 
+      // If we need to record change, do it now with the actual sale ID
+      if (recordChange != null && recordChange.handlingOption != ChangeHandlingOption.leaveChange) {
+        try {
+          final changeRepo = await ref.read(leftChangeRepositoryProvider.future);
+          await changeRepo.recordLeftChange(
+            saleId: saleId,
+            amountLeft: recordChange.amountLeft,
+            changeType: recordChange.changeType!,
+            notes: recordChange.notes,
+            cashierId: user.id,
+          );
+          ref.invalidate(pendingLeftChangesProvider);
+          ref.invalidate(allLeftChangesProvider);
+          ref.invalidate(totalPendingChangeAmountProvider);
+          ref.invalidate(pendingChangesCountProvider);
+        } catch (e) {
+          print('Error recording left change: $e');
+        }
+      }
+
       // Success: clear cart, refresh data, close sheet
-      final subtotal = ref.read(cartSubtotalProvider);
       ref.read(cartProvider.notifier).clear();
       ref.refreshSales();
       ref.refreshProductsAfterSale();
